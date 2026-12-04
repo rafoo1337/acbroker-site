@@ -38,10 +38,27 @@ await mkdir(out, { recursive: true });
 await cp(join(root, 'assets'), join(out, 'assets'), { recursive: true });
 await cp(join(root, 'assets/img/favicon.ico'), join(out, 'favicon.ico')).catch(() => {});
 
+// --base=/acbroker-site — предпросмотр по адресу с подпапкой (GitHub Pages): ссылки от корня получают префикс,
+// страницы закрыты от индексации. Для рабочего сайта не нужно.
+const prefix = opt('base').replace(/\/$/, '');
+const rebase = (s) =>
+  prefix
+    ? s
+        .replace(/(href|src|action|data-src|poster)="\/(?!\/)/g, `$1="${prefix}/`)
+        .replace(/url\((['"]?)\/(?!\/)/g, `url($1${prefix}/`)
+        .replace(/"(lead|rates)":"\/api\//g, `"$1":"${prefix}/api/`)
+        .replace(/<link rel="canonical"[^>]*>/, '<meta name="robots" content="noindex">')
+    : s;
+if (prefix) {
+  const css = join(out, 'assets/css/site.css');
+  await writeFile(css, rebase(await readFile(css, 'utf8')));
+  await writeFile(join(out, '.nojekyll'), '');
+}
+
 for (const p of pages) {
   const file = p.path.endsWith('.html') ? join(out, p.path) : join(out, p.path, 'index.html');
   await mkdir(dirname(file), { recursive: true });
-  await writeFile(file, p.html);
+  await writeFile(file, rebase(p.html));
 }
 
 const base = content.site.url.replace(/\/$/, '');
