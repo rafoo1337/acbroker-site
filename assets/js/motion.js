@@ -35,6 +35,11 @@
 
   // ---------- появление при прокрутке ----------
   var io = null;
+  // показать блок; у разрезанного текста после анимации убрать маску, чтобы буквы не обрезались
+  function done(e) {
+    e.classList.add('is-in');
+    if (e.hasAttribute('data-split')) setTimeout(function () { e.classList.add('is-done'); }, 2800);
+  }
   function reveal(root) {
     $$('[data-stagger]', root).forEach(function (g) {
       Array.prototype.forEach.call(g.children, function (c, i) { c.style.setProperty('--i', Math.min(i, 8)); });
@@ -44,14 +49,14 @@
     if (!io) {
       io = new IntersectionObserver(function (entries) {
         entries.forEach(function (en) {
-          if (en.isIntersecting) { en.target.classList.add('is-in'); io.unobserve(en.target); }
+          if (en.isIntersecting) { done(en.target); io.unobserve(en.target); }
         });
       }, { rootMargin: '0px 0px -8% 0px', threshold: 0.01 });
     }
     els.forEach(function (e) { io.observe(e); });
     // первый экран показываем сразу
     $$('.hero [data-split], .hero [data-reveal], .hero [data-stagger], .hero-frame', root).forEach(function (e) {
-      requestAnimationFrame(function () { e.classList.add('is-in'); });
+      requestAnimationFrame(function () { done(e); });
     });
   }
 
