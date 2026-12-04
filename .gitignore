@@ -1,0 +1,8 @@
+dist/
+dist-drafts/
+node_modules/
+php/config.php
+.DS_Store
+.checks/
+tools/ref/.cache/
+tools/ref/out/

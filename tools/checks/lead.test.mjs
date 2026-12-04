@@ -1,0 +1,25 @@
+import { onRequestPost } from '../../functions/api/lead.js';
+import { parseRates } from '../../functions/api/rates.js';
+const calls = [];
+globalThis.fetch = async (url, init) => { calls.push({ url: String(url), init }); return new Response('{"ok":true}', { status: 200 }); };
+const env = { TELEGRAM_BOT_TOKEN: 'T', TELEGRAM_CHAT_ID: '1', RESEND_API_KEY: 'R', NOTIFY_EMAIL: 'a@b.kz' };
+const mk = (fields, file, headers = {}) => {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(fields)) fd.append(k, v);
+  if (file) fd.append('invoice', file, file.name);
+  return new Request('https://s.acbroker.kz/api/lead', { method: 'POST', body: fd, headers: { Accept: 'application/json', Origin: 'https://s.acbroker.kz', ...headers } });
+};
+const attr = JSON.stringify({ first: { source: 'google_organic' }, last: { source: 'yandex_direct', utm_campaign: 'broker', utm_term: 'растаможка из китая', yclid: '123' } });
+let r = await onRequestPost({ request: mk({ name: 'Айгуль', phone: '+7 (701) 234-56-78', message: 'Светильники', page: '/', attr, calc: 'Товар: Электроника\nОриентир: 1 203 150 ₸', elapsed: '25' }, new File([new Uint8Array(2048)], 'invoice.pdf', { type: 'application/pdf' })), env });
+console.log('1 status', r.status, await r.text(), 'calls', calls.map(c => c.url.replace(/bot[^/]+/, 'bot***')));
+console.log(JSON.parse(calls[0].init.body).text);
+const mail = JSON.parse(calls.find(c => c.url.includes('resend')).init.body);
+console.log('mail subject', mail.subject, 'attach', mail.attachments && mail.attachments[0].filename, mail.attachments[0].content.length);
+calls.length = 0;
+r = await onRequestPost({ request: mk({ name: 'A', phone: '123' }), env }); console.log('2 bad', r.status, await r.text());
+r = await onRequestPost({ request: mk({ name: 'Bot', phone: '+77011112233', website: 'x' }), env }); console.log('3 honeypot', r.status, await r.text(), calls.length);
+r = await onRequestPost({ request: mk({ name: 'Иван', phone: '+77011112233' }, null, { Origin: 'https://evil.com' }), env }); console.log('4 origin', r.status);
+r = await onRequestPost({ request: new Request('https://s.acbroker.kz/api/lead', { method: 'POST', body: (() => { const f = new FormData(); f.append('name', 'Иван'); f.append('phone', '+77011112233'); return f; })() }), env }); console.log('5 no-js redirect', r.status, r.headers.get('Location'));
+r = await onRequestPost({ request: mk({ name: 'Иван', phone: '+77011112233' }), env: {} }); console.log('6 no channels', r.status, await r.text());
+const xml = `<rates><date>04.12.2026</date><item><fullname>ДОЛЛАР США</fullname><title>USD</title><description>512.34</description><quant>1</quant></item><item><fullname>ЮАНЬ</fullname><title>CNY</title><description>70.9</description><quant>1</quant></item><item><title>JPY</title><description>340.1</description><quant>100</quant></item><item><title>RUB</title><description>6.12</description><quant>1</quant></item></rates>`;
+console.log('rates', parseRates(xml));

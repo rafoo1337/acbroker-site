@@ -1,0 +1,13 @@
+{
+  "name": "acbroker-site",
+  "private": true,
+  "type": "module",
+  "description": "Сайт AcBroker: таможенный брокер в Алматы",
+  "scripts": {
+    "build": "node build.mjs",
+    "drafts": "node build.mjs --drafts",
+    "build:php": "node build.mjs --php",
+    "images": "node tools/make-images.cjs"
+  },
+  "engines": { "node": ">=18" }
+}

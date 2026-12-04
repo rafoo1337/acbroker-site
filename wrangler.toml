@@ -1,0 +1,10 @@
+# Cloudflare Pages. Сборка: node build.mjs, папка с сайтом: dist, функции: functions/
+name = "acbroker"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-01"
+
+# Необязательно: копия каждой заявки в KV, чтобы ничего не потерять.
+# Создать: npx wrangler kv namespace create LEADS — и вписать id ниже.
+# [[kv_namespaces]]
+# binding = "LEADS"
+# id = ""
