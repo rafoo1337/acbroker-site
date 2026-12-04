@@ -25,17 +25,7 @@ export async function initGlobe(el, THREE, dotsUrl) {
 
   // тёмная сфера и тонкий ободок
   globe.add(new THREE.Mesh(new THREE.SphereGeometry(R * 0.995, 64, 64), new THREE.MeshBasicMaterial({ color: 0x1c2a35 })));
-  // мягкое свечение по краю (атмосфера)
-  const halo = new THREE.Mesh(
-    new THREE.SphereGeometry(R * 1.18, 64, 64),
-    new THREE.ShaderMaterial({
-      uniforms: { c: { value: new THREE.Color(0x7f95a6) } },
-      vertexShader: 'varying vec3 vN; void main(){ vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-      fragmentShader: 'uniform vec3 c; varying vec3 vN; void main(){ float i = pow(max(0.0, 0.72 - dot(vN, vec3(0.0,0.0,1.0))), 5.0); gl_FragColor = vec4(c * i, i); }',
-      side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    })
-  );
-  scene.add(halo);
+
 
   // суша точками
   const raw = await fetch(dotsUrl).then((r) => r.json());
