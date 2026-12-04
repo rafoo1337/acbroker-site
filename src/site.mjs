@@ -131,6 +131,14 @@ export function buildSite(C, { drafts = false, version = '', year = new Date().g
   };
 
   // ---------- первый экран ----------
+  // три подтверждённых факта строкой под кнопками: год, реестр, бесплатная консультация
+  const heroTrust = () => {
+    const l = [];
+    if (filled(co.founded)) l.push(`<b>С ${esc(co.founded)} года</b>`);
+    if (hasRegistry) l.push(`<b>Реестр КГД № ${esc(co.registryNumber)}</b>`);
+    if (co.freeConsultation) l.push('<b>Консультация бесплатно</b>');
+    return l.length ? `<p class="hero-trust" data-reveal>${l.join('<i aria-hidden="true"></i>')}</p>` : '';
+  };
   const regText = () => `Таможенный представитель · приказ КГД № ${ph(co.registryNumber, 'номер')}${filled(co.registryDate) ? ` от ${esc(co.registryDate)}` : ''}`;
   const regYear = filled(co.registryDate) ? String(co.registryDate).slice(-4) : '';
   const registryChip = () => (hasRegistry ? `<p class="chip">${icon('shield')}<span>${regText()}</span></p>` : '');
@@ -165,6 +173,7 @@ export function buildSite(C, { drafts = false, version = '', year = new Date().g
         <a class="btn btn-primary btn-lg cta-wa" ${wa('Здравствуйте! Нужен таможенный брокер.', 'hero')}>${waIcon()}<span>Написать брокеру</span></a>
         <a class="btn btn-line btn-lg cta-calc" href="#raschet" data-track="cta_calc"><span>Рассчитать платежи</span>${btnArrow}</a>
       </div>
+      ${heroTrust()}
     </div>
     <div class="hero-side" id="raschet" data-reveal>${calcCard('calc', 'hero_calc')}</div>
   </div>
@@ -203,7 +212,6 @@ export function buildSite(C, { drafts = false, version = '', year = new Date().g
       : '';
     return `<section class="sec" id="uslugi" aria-labelledby="uslugi-h">
   <div class="wrap">
-    <p class="ghost ghost-d" aria-hidden="true">Услуги</p>
     ${kicker('Услуги')}
     <div class="sec-head">${h2('Берём таможню на себя', 'uslugi-h')}<p class="note" data-reveal="fade">Импорт и экспорт под ключ: документы, код ТН ВЭД, платежи, декларация, сертификаты и сопровождение до выпуска.</p></div>
     <div class="grps" data-stagger>
@@ -250,7 +258,7 @@ export function buildSite(C, { drafts = false, version = '', year = new Date().g
         ${rest.length ? `<div class="nums" data-stagger>${rest.map((f) => `<div class="num"><b>${val(f)}</b><span class="num-l">${f.l}</span></div>`).join('')}</div>` : ''}
       </div>
     </div>
-    ${logos.length ? `<div class="why-logos"><p class="why-logos-k">Нам доверяют</p><ul class="logos" data-stagger>${logos.map((l) => `<li><img src="${esc(l.src)}" alt="${esc(l.name)}" loading="lazy" decoding="async"></li>`).join('')}</ul></div>` : ''}
+    ${logos.length ? (() => { const row = logos.map((l) => `<li><img src="${esc(l.src)}" alt="${esc(l.name)}" loading="lazy" decoding="async"></li>`).join(''); return `<div class="why-logos" data-reveal="fade"><p class="why-logos-k">Нам доверяют</p><div class="marquee marquee-d"><ul class="marquee-row">${row}</ul><ul class="marquee-row" aria-hidden="true">${row}</ul></div></div>`; })() : ''}
     <ul class="trust" data-stagger>${trust.slice(0, 3).map(([t, x], i) => `<li><span class="trust-n">${pad2(i)}</span><b>${t}</b><span>${x}</span></li>`).join('')}</ul>
   </div>
 </section>`;
@@ -302,7 +310,7 @@ export function buildSite(C, { drafts = false, version = '', year = new Date().g
           (p, i) => `<article class="tariff${p.accent ? ' tariff-accent' : ''}">
         <div class="tariff-h"><span class="tariff-n">${pad2(i)}${p.accent ? ' · чаще всего' : ''}</span><h3 class="tariff-t">${esc(p.name)}</h3><p class="tariff-x">${esc(p.text)}</p></div>
         <ul class="tariff-list">${p.items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
-        <div class="tariff-p">${priceText(p.priceFrom, p.unit)}<a class="btn ${p.accent ? 'btn-primary' : 'btn-wa'}" ${wa(`Здравствуйте! Интересует «${p.name}». Груз: `, 'packages', ` data-package="${esc(p.name)}"`)}>${waIcon()}<span>Узнать цену</span></a></div>
+        <div class="tariff-p">${filled(p.priceFrom) || drafts ? priceText(p.priceFrom, p.unit) : '<p class="tariff-ask">Цену назовём до начала работы — бесплатно</p>'}<a class="btn ${p.accent ? 'btn-primary' : 'btn-wa'}" ${wa(`Здравствуйте! Интересует «${p.name}». Груз: `, 'packages', ` data-package="${esc(p.name)}"`)}>${waIcon()}<span>Узнать цену</span></a></div>
       </article>`
         )
         .join('')}
@@ -323,7 +331,7 @@ export function buildSite(C, { drafts = false, version = '', year = new Date().g
   ];
 
   const process = (compact = false) => {
-    const steps = C.process.map((s) => ({ ...s, time: s.time === '{reply}' ? reply || (drafts ? '<span class="ph">15 минут</span>' : 'быстро') : esc(s.time) }));
+    const steps = C.process.map((s) => ({ ...s, time: s.time === '{reply}' ? reply || (drafts ? '<span class="ph">15 минут</span>' : 'сразу') : esc(s.time) }));
     confirm.add('Сроки в блоке «Как работаем» (в день обращения, до прибытия груза): брокеры должны их выдерживать');
     return `<section class="sec${compact ? ' sec-grey' : ''}" id="kak-rabotaem" aria-labelledby="kak-h">
   <div class="wrap">
@@ -340,17 +348,20 @@ export function buildSite(C, { drafts = false, version = '', year = new Date().g
         </ol>
         <a class="btn btn-primary btn-lg" data-reveal ${wa('Здравствуйте! Отправляю документы на расчёт.', 'process')}>${waIcon()}<span>Отправить документы</span>${btnArrow}</a>
       </div>
-      <div class="phone" aria-label="Пример переписки с брокером" data-reveal>
+      <div class="phone ip" aria-label="Пример переписки с брокером в WhatsApp" data-reveal>
+        <i class="ip-btn ip-btn-a" aria-hidden="true"></i><i class="ip-btn ip-btn-b" aria-hidden="true"></i><i class="ip-btn ip-btn-c" aria-hidden="true"></i><i class="ip-btn ip-btn-p" aria-hidden="true"></i>
         <div class="chat">
-          <div class="chat-head"><span class="chat-av">${logoMark()}</span><span class="chat-who"><b>${esc(site.name)}</b><span data-chat-typing>на связи</span></span></div>
+          <div class="ip-bar" aria-hidden="true"><span>10:02</span><i class="ip-island"></i><span class="ip-ic"><i class="ip-sig"></i><i class="ip-wifi"></i><i class="ip-bat"></i></span></div>
+          <div class="chat-head"><span class="wa-back" aria-hidden="true"><svg viewBox="0 0 12 20"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="chat-av">${logoMark()}</span><span class="chat-who"><b>${esc(site.name)}</b><span data-chat-typing>на связи</span></span><span class="wa-acts" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="13" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15 10.5 6-3.5v10l-6-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><svg viewBox="0 0 24 24"><path d="M6.6 3.5h2.6l1.4 4-2 1.4a12 12 0 0 0 6.5 6.5l1.4-2 4 1.4v2.6A2 2 0 0 1 18.4 20 15.6 15.6 0 0 1 4 5.6a2 2 0 0 1 2.6-2.1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span></div>
           <div class="chat-body" data-chat data-step="1">
             ${chatMessages
               .map(
-                (m) => `<div class="msg msg-${m.who}${m.done ? ' msg-done' : ''}" data-s="${m.step}">${m.file ? `<span class="msg-file">${icon('doc')}<span><b>${m.file}</b><small>${m.size}</small></span></span>` : `<span>${m.done ? `${icon('check')} ` : ''}${m.html}</span>`}<time>${m.t}</time></div>`
+                (m) => `<div class="msg msg-${m.who}${m.done ? ' msg-done' : ''}" data-s="${m.step}">${m.file ? `<span class="msg-file">${icon('doc')}<span><b>${m.file}</b><small>${m.size}</small></span></span>` : `<span>${m.done ? `${icon('check')} ` : ''}${m.html}</span>`}<time>${m.t}${m.who === 'me' ? '<svg class="wa-tick" viewBox="0 0 18 11" aria-hidden="true"><path d="m1 6 3.2 3.2L11 1.5M7.5 8.6l.7.6L15.8 1.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}</time></div>`
               )
               .join('')}
           </div>
-          <div class="chat-foot"><span>Сообщение</span>${icon('attach')}</div>
+          <div class="chat-foot" aria-hidden="true"><span class="wa-plus">+</span><span class="wa-input">Сообщение</span><span class="wa-mic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span></div>
+          <i class="ip-home" aria-hidden="true"></i>
         </div>
       </div>
     </div>
@@ -626,9 +637,19 @@ export function buildSite(C, { drafts = false, version = '', year = new Date().g
     if (!filled(co.bin)) missing.add('company.bin');
     return `<footer class="ftr">
   <div class="wrap">
+    <div class="ftr-cta">
+      <p class="ftr-cta-t">Растаможим ваш груз</p>
+      <div class="ftr-cta-r">
+        <p class="ftr-cta-x">Напишите — ответим быстро.${co.freeConsultation ? ' Консультация бесплатно.' : ''}</p>
+        <div class="ftr-cta-b">
+          <a class="btn btn-primary btn-lg" ${wa('Здравствуйте! Нужно растаможить груз.', 'footer_cta')}>${waIcon()}<span>Написать в WhatsApp</span></a>
+          ${filled(ct.phone) ? `<a class="btn btn-line btn-lg" href="${telLink(ct.phone)}" data-loc="footer_cta">${icon('phone')}<span>${esc(ct.phone)}</span></a>` : ''}
+        </div>
+      </div>
+    </div>
     <div class="ftr-top">
       <div class="ftr-brand">
-        <p>Таможенное оформление импорта в Алматы. Документы, расчёт и статус груза — в WhatsApp.</p>
+        <p>Таможенное оформление импорта и экспорта в Алматы${filled(co.founded) ? ` с ${esc(co.founded)} года` : ''}.</p>
         ${statusPill()}
       </div>
       <nav class="ftr-col ftr-svc" aria-label="Услуги"><p>Услуги</p>${services.filter((s) => s.enabled).map((s) => `<a href="${svcUrl(s)}">${esc(s.name)}</a>`).join('')}</nav>
@@ -644,7 +665,7 @@ export function buildSite(C, { drafts = false, version = '', year = new Date().g
         ${hoursOk ? `<span>${esc(ct.hours.label)}</span>` : ''}
       </div>
     </div>
-    <a class="ftr-logo" href="/" aria-label="${esc(site.name)} — на главную">${wordmark('wm-xl')}</a>
+    <a class="ftr-logo" href="/" aria-label="${esc(site.name)} — на главную" data-fit>${wordmark('wm-xl')}</a>
     <div class="ftr-legal">
       <span>${filled(co.legalName) ? esc(co.legalName) : drafts ? '<span class="ph">ТОО «Название»</span>' : esc(site.name)}${has(co.bin) ? ` · БИН ${ph(co.bin, '000000000000')}` : ''}${hasRegistry ? ` · Таможенный представитель, приказ КГД МФ РК № ${ph(co.registryNumber, 'номер')}${filled(co.registryDate) ? ` от ${esc(co.registryDate)}` : ''}` : ''}</span>
       <span>© ${year} ${esc(site.name)}</span>

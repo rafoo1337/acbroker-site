@@ -25,7 +25,16 @@ export async function initGlobe(el, THREE, dotsUrl) {
 
   // тёмная сфера и тонкий ободок
   globe.add(new THREE.Mesh(new THREE.SphereGeometry(R * 0.995, 64, 64), new THREE.MeshBasicMaterial({ color: 0x1c2a35 })));
-  const halo = new THREE.Mesh(new THREE.SphereGeometry(R * 1.02, 64, 64), new THREE.MeshBasicMaterial({ color: 0x9aa7b1, transparent: true, opacity: 0.06, side: THREE.BackSide }));
+  // мягкое свечение по краю (атмосфера)
+  const halo = new THREE.Mesh(
+    new THREE.SphereGeometry(R * 1.18, 64, 64),
+    new THREE.ShaderMaterial({
+      uniforms: { c: { value: new THREE.Color(0x7f95a6) } },
+      vertexShader: 'varying vec3 vN; void main(){ vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+      fragmentShader: 'uniform vec3 c; varying vec3 vN; void main(){ float i = pow(max(0.0, 0.72 - dot(vN, vec3(0.0,0.0,1.0))), 5.0); gl_FragColor = vec4(c * i, i); }',
+      side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    })
+  );
   scene.add(halo);
 
   // суша точками
@@ -84,13 +93,19 @@ export async function initGlobe(el, THREE, dotsUrl) {
   resize();
   window.addEventListener('resize', resize);
 
-  let mx = 0, my = 0, tx = 0, ty = 0;
+  // Вращение: медленно само, мышкой можно повернуть с инерцией, потом плавно возвращается к Алматы
+  let offY = 0, offX = 0, vY = 0, vX = 0, drag = false, px0 = 0, py0 = 0;
+  el.addEventListener('pointerdown', (e) => { drag = true; px0 = e.clientX; py0 = e.clientY; el.setPointerCapture(e.pointerId); el.classList.add('is-drag'); });
   el.addEventListener('pointermove', (e) => {
-    const r = el.getBoundingClientRect();
-    tx = ((e.clientX - r.left) / r.width - 0.5) * 0.5;
-    ty = ((e.clientY - r.top) / r.height - 0.5) * 0.3;
+    if (!drag) return;
+    const k = 3.2 / el.clientWidth;
+    vY = (e.clientX - px0) * k; vX = (e.clientY - py0) * k * 0.6;
+    offY += vY; offX = Math.max(-0.5, Math.min(0.5, offX + vX));
+    px0 = e.clientX; py0 = e.clientY;
   });
-  el.addEventListener('pointerleave', () => { tx = 0; ty = 0; });
+  const up = () => { drag = false; el.classList.remove('is-drag'); };
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
 
   let visible = true;
   new IntersectionObserver((en) => { visible = en[0].isIntersecting; }).observe(el);
@@ -100,9 +115,13 @@ export async function initGlobe(el, THREE, dotsUrl) {
     last = now;
     if (visible) {
       const time = now / 1000;
-      mx += (tx - mx) * 0.05; my += (ty - my) * 0.05;
-      globe.rotation.y = baseY + Math.sin(time * 0.12) * 0.35 + mx;
-      globe.rotation.x = baseX + my;
+      if (!drag) {
+        vY *= 0.94; vX *= 0.94;
+        offY += vY; offX += vX;
+        offY += (0 - offY) * 0.012; offX += (0 - offX) * 0.02;
+      }
+      globe.rotation.y = baseY + Math.sin(time * 0.07) * 0.18 + offY;
+      globe.rotation.x = baseX + offX;
       arcs.forEach((a) => { a.t = (a.t + dt * a.speed) % 1; a.dot.position.copy(a.curve.getPoint(a.t)); });
       const s = 1 + ((time * 0.6) % 1) * 1.6;
       ring.scale.set(s, s, s);
