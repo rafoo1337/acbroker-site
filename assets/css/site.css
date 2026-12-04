@@ -1082,25 +1082,25 @@ a:hover > .arr-ur { transform: translate(.3rem, -.3rem); }
 .why-logos { align-items: center; }
 .marquee-d .marquee-row { gap: 8rem; padding-right: 8rem; animation-duration: 36s; }
 .marquee-d li { flex: none; }
-.marquee-d img { height: 4.8rem; max-width: 17rem; filter: brightness(0) invert(1); opacity: .7; }
-.marquee-d img:hover { filter: brightness(0) invert(1); opacity: 1; }
+.marquee-d img { height: calc(3.6rem * var(--k, 1)); width: auto; max-width: 20rem; filter: none; opacity: .78; transition: opacity .5s var(--ease); }
+.marquee-d img:hover { filter: none; opacity: 1; }
 @media (min-width: 1024px) { .why-logos .marquee { grid-column: 2 / span 5; } }
 
 /* цены: одна строка вместо «цена после просмотра» */
 .tariff-ask { font-size: var(--f-small); color: var(--mute); max-width: 24ch; line-height: 1.35; }
 
 /* как работаем: настоящий iPhone с WhatsApp */
-.ip { position: relative; justify-self: center; width: min(100%, 36rem); padding: 1.1rem; border: 0; border-radius: 5.8rem; overflow: visible; background: #0E0F11;
+.ip { position: relative; justify-self: center; width: min(100%, 38rem); aspect-ratio: 71.6 / 147.6; padding: 1.1rem; border: 0; border-radius: 5.8rem; overflow: visible; background: #0E0F11;
   box-shadow: inset 0 0 0 .2rem #3A3D42, inset 0 0 0 .5rem #15171A, 0 0 0 .1rem #5A5E64, 0 4rem 8rem -2rem rgba(19, 34, 46, .45), 0 1.6rem 3rem -1rem rgba(19, 34, 46, .25); }
 .ip-btn { position: absolute; width: .4rem; background: #2A2D31; border-radius: .2rem; }
 .ip-btn-a { left: -.35rem; top: 12rem; height: 3rem; }
 .ip-btn-b { left: -.35rem; top: 18rem; height: 5.6rem; }
 .ip-btn-c { left: -.35rem; top: 24.6rem; height: 5.6rem; }
 .ip-btn-p { right: -.35rem; top: 20rem; height: 8.8rem; }
-.ip .chat { position: relative; border-radius: 4.8rem; overflow: hidden; height: 66rem; min-height: 0; background: #EFEAE2; color: #111B21; display: flex; flex-direction: column;
+.ip .chat { position: relative; border-radius: 4.8rem; overflow: hidden; height: 100%; min-height: 0; background: #EFEAE2; color: #111B21; display: flex; flex-direction: column;
   background-image: radial-gradient(rgba(0, 0, 0, .045) 1px, transparent 1.4px), radial-gradient(rgba(0, 0, 0, .03) 1px, transparent 1.4px); background-size: 2.2rem 2.2rem, 3.4rem 3.4rem; background-position: 0 0, 1.1rem 1.7rem; }
 .ip-bar { display: flex; align-items: center; justify-content: space-between; height: 4.8rem; padding: .6rem 2.6rem 0 3.2rem; background: #F6F6F6; font-size: 1.4rem; font-weight: 600; letter-spacing: -.01em; flex: none; }
-.ip-island { position: absolute; left: 50%; top: 1.1rem; width: 10.4rem; height: 3rem; margin-left: -5.2rem; border-radius: 2rem; background: #000; }
+.ip-island { position: absolute; left: 50%; top: 1.1rem; width: 31%; height: 3rem; transform: translateX(-50%); border-radius: 2rem; background: #000; }
 .ip-ic { display: flex; align-items: center; gap: .5rem; }
 .ip-sig { width: 1.6rem; height: 1rem; background: linear-gradient(90deg, #111 0 20%, transparent 20% 27%, #111 27% 47%, transparent 47% 54%, #111 54% 74%, transparent 74% 81%, #111 81%); -webkit-mask: linear-gradient(0deg, #000 0 100%) ; clip-path: polygon(0 75%, 20% 75%, 20% 55%, 27% 55%, 27% 50%, 47% 50%, 47% 30%, 54% 30%, 54% 25%, 74% 25%, 74% 5%, 81% 5%, 81% 0, 100% 0, 100% 100%, 0 100%); }
 .ip-wifi { width: 1.5rem; height: 1.1rem; background: #111; clip-path: polygon(50% 100%, 0 30%, 15% 12%, 50% 0, 85% 12%, 100% 30%); border-radius: .2rem; }
@@ -1134,7 +1134,10 @@ a:hover > .arr-ur { transform: translate(.3rem, -.3rem); }
 .wa-input { flex: 1; padding: .7rem 1.2rem; background: #fff; border: 1px solid #E2E2E2; border-radius: 2rem; }
 .wa-mic svg { width: 2.4rem; height: 2.4rem; color: #007AFF; display: block; }
 .ip-home { position: absolute; left: 50%; bottom: .8rem; width: 13rem; height: .5rem; margin-left: -6.5rem; border-radius: .3rem; background: #111; }
-@media (max-width: 419px) { .ip { width: 100%; } .ip .chat { height: 60rem; } }
+@media (max-width: 419px) { .ip { width: 100%; } }
+.ip-bar { padding: .6rem 2.4rem 0 3rem; }
+.ip-bar > span:first-child { min-width: 5rem; }
+@media (min-width: 1024px) { .proc .proc-l { grid-column: 1 / span 3; } .phone.ip { grid-column: 4 / span 3; width: 100%; max-width: 40rem; justify-self: end; } }
 
 /* концовка: призыв + логотип точно по ширине */
 .ftr { padding-top: 0; }
@@ -1229,3 +1232,10 @@ a:hover > .arr-ur { transform: translate(.3rem, -.3rem); }
   .hero, .sec-dark, .sec-deep { background: none; color: #000; }
 }
 .globe.is-drag { cursor: grabbing; }
+
+/* калькулятор: кнопка в одну строку */
+.calc [data-calc-wa] { white-space: nowrap; padding-left: 1.6rem; padding-right: 1.6rem; }
+.calc [data-calc-wa] span { overflow: hidden; text-overflow: ellipsis; }
+.nw { white-space: nowrap; }
+.why-logos { grid-template-columns: minmax(0, 1fr); } .why-logos .marquee { min-width: 0; }
+@media (min-width: 1024px) { .why-logos { grid-template-columns: repeat(6, minmax(0, 1fr)); } }

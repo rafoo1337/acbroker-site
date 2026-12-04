@@ -33,31 +33,38 @@
     "clientLogos": [
       {
         "name": "Talgo",
-        "src": "/assets/img/clients/talgo.png"
+        "src": "/assets/img/clients/talgo.svg",
+        "ratio": 1.48
       },
       {
         "name": "Legrand",
-        "src": "/assets/img/clients/legrand.png"
+        "src": "/assets/img/clients/legrand.svg",
+        "ratio": 4.05
       },
       {
         "name": "Интеравто",
-        "src": "/assets/img/clients/interavto.png"
+        "src": "/assets/img/clients/interavto.svg",
+        "ratio": 3.61
       },
       {
         "name": "Interfood",
-        "src": "/assets/img/clients/if.png"
+        "src": "/assets/img/clients/if.svg",
+        "ratio": 6.82
       },
       {
         "name": "Ensto",
-        "src": "/assets/img/clients/ensto.png"
+        "src": "/assets/img/clients/ensto.svg",
+        "ratio": 5.17
       },
       {
         "name": "Eurasian Machinery",
-        "src": "/assets/img/clients/em.png"
+        "src": "/assets/img/clients/em.svg",
+        "ratio": 2.19
       },
       {
         "name": "ЦветоДом",
-        "src": "/assets/img/clients/cvetodom.png"
+        "src": "/assets/img/clients/cvetodom.svg",
+        "ratio": 1.07
       }
     ],
     "freeConsultation": true,

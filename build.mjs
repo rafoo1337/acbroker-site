@@ -3,6 +3,7 @@
 //               node build.mjs --drafts   → dist-drafts/ (черновик: пустые факты подсвечены)
 //               node build.mjs --php      → dist/ с обработчиком заявок на PHP (для обычного хостинга)
 // Зависимостей нет, нужен Node 18+.
+import { typoHtml } from './src/typo.mjs';
 import { readFile, writeFile, mkdir, cp, rm, readdir, access } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
@@ -58,7 +59,7 @@ if (prefix) {
 for (const p of pages) {
   const file = p.path.endsWith('.html') ? join(out, p.path) : join(out, p.path, 'index.html');
   await mkdir(dirname(file), { recursive: true });
-  await writeFile(file, rebase(p.html));
+  await writeFile(file, rebase(typoHtml(p.html)));
 }
 
 const base = content.site.url.replace(/\/$/, '');

@@ -24,7 +24,19 @@
       // ссылки и заглушки внутри абзаца не режем, чтобы не сломать разметку
       if (mode === 'lines' && el.querySelector('a, .ph, br')) { el.removeAttribute('data-split'); el.setAttribute('data-reveal', 'fade'); return; }
       if (mode === 'chars' && el.querySelector('a, .ph')) { el.removeAttribute('data-split'); el.setAttribute('data-reveal', ''); return; }
+      var raw = el.textContent.trim().match(/\s+/g) || [];
       window.Splitting({ target: el, by: mode === 'lines' ? 'lines' : 'chars' });
+      // где в тексте неразрывный пробел («в Алматы»), после разбивки он тоже должен остаться неразрывным
+      var ws = $$('.whitespace', el);
+      if (ws.length === raw.length) ws.forEach(function (w, i) {
+        if (raw[i].indexOf('\u00a0') < 0) return;
+        var prev = w.previousElementSibling, next = w.nextElementSibling;
+        if (!prev || !next) return;
+        w.textContent = '\u00a0';
+        var box = prev.classList.contains('nw') ? prev : null;
+        if (!box) { box = document.createElement('span'); box.className = 'nw'; el.insertBefore(box, prev); box.appendChild(prev); }
+        box.appendChild(w); box.appendChild(next);
+      });
       if (mode === 'chars') {
         // скринридер читает заголовок целиком
         el.setAttribute('aria-label', text);

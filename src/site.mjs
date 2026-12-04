@@ -5,6 +5,7 @@
 import { esc, filled, join, num, digits, waLink, telLink, plural, facts } from './util.mjs';
 import { icon, waIcon, tgIcon, logoMark, arr } from './icons.mjs';
 import { brandLogo } from './logo.mjs';
+import { typoText } from './typo.mjs';
 import { KZ, kzXY, PLACES } from './kz-map.mjs';
 
 export function buildSite(C, { drafts = false, version = '', year = new Date().getFullYear(), suisse = false } = {}) {
@@ -125,7 +126,7 @@ export function buildSite(C, { drafts = false, version = '', year = new Date().g
       <div><dt><i class="sw b-fee"></i>${esc(K.feeLabel)}</dt><dd data-out="fee">${tg(m.fee)}</dd></div>
     </dl>
   </div>
-  <a class="btn btn-wa btn-block" data-calc-wa ${wa('Здравствуйте! Нужен точный расчёт растаможки.', loc)}>${waIcon()}<span>Точный расчёт в WhatsApp</span></a>
+  <a class="btn btn-wa btn-block" data-calc-wa ${wa('Здравствуйте! Нужен точный расчёт растаможки.', loc)}>${waIcon()}<span>Точный расчёт брокера</span></a>
   <p class="calc-note">Без акцизов и особых пошлин. Точную ставку по коду ТН ВЭД пришлёт брокер. <span data-rate-note></span>${brokerFee ? ` ${brokerFee}` : ''}</p>
 </form>`;
   };
@@ -258,7 +259,7 @@ export function buildSite(C, { drafts = false, version = '', year = new Date().g
         ${rest.length ? `<div class="nums" data-stagger>${rest.map((f) => `<div class="num"><b>${val(f)}</b><span class="num-l">${f.l}</span></div>`).join('')}</div>` : ''}
       </div>
     </div>
-    ${logos.length ? (() => { const row = logos.map((l) => `<li><img src="${esc(l.src)}" alt="${esc(l.name)}" loading="lazy" decoding="async"></li>`).join(''); return `<div class="why-logos" data-reveal="fade"><p class="why-logos-k">Нам доверяют</p><div class="marquee marquee-d"><ul class="marquee-row">${row}</ul><ul class="marquee-row" aria-hidden="true">${row}</ul></div></div>`; })() : ''}
+    ${logos.length ? (() => { const row = logos.map((l) => `<li><img src="${esc(l.src)}" alt="${esc(l.name)}" loading="lazy" decoding="async"${l.ratio ? ` style="--k:${Math.min(1.5, Math.max(0.75, Math.sqrt(3.5 / l.ratio))).toFixed(2)}"` : ''}></li>`).join(''); return `<div class="why-logos" data-reveal="fade"><p class="why-logos-k">Нам доверяют</p><div class="marquee marquee-d"><ul class="marquee-row">${row}</ul><ul class="marquee-row" aria-hidden="true">${row}</ul></div></div>`; })() : ''}
     <ul class="trust" data-stagger>${trust.slice(0, 3).map(([t, x], i) => `<li><span class="trust-n">${pad2(i)}</span><b>${t}</b><span>${x}</span></li>`).join('')}</ul>
   </div>
 </section>`;
@@ -759,7 +760,7 @@ ${suisseCss}
 <script>${HEAD_JS}</script>
 <script id="ab-config" type="application/json">${JSON.stringify(cfg(extraCfg)).replace(/</g, '\\u003c')}</script>
 <script id="ab-analytics" type="application/json">${JSON.stringify(analyticsCfg).replace(/</g, '\\u003c')}</script>
-${extraCfg.headlines ? `<script id="ab-headlines" type="application/json">${JSON.stringify(C.headlines.map(({ key, match, h1, lead, cta }) => ({ key, match, h1, lead, cta }))).replace(/</g, '\\u003c')}</script>` : ''}
+${extraCfg.headlines ? `<script id="ab-headlines" type="application/json">${JSON.stringify(C.headlines.map(({ key, match, h1, lead, cta }) => ({ key, match, h1: typoText(h1), lead: typoText(lead), cta }))).replace(/</g, '\\u003c')}</script>` : ''}
 <script src="/assets/js/analytics.js${v}" defer></script>
 <script src="/assets/js/site.js${v}" defer></script>
 <script src="/assets/vendor/splitting.min.js" defer></script>
