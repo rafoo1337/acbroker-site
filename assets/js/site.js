@@ -465,6 +465,20 @@
   });
 
   paintWa(document);
+  // логотип в подвале — ровно по ширине сетки, при любом экране
+  function fitWm() {
+    $$('[data-fit]').forEach(function (box) {
+      var w = box.firstElementChild;
+      if (!w) return;
+      w.style.fontSize = '100px';
+      var k = box.clientWidth / w.getBoundingClientRect().width;
+      w.style.fontSize = Math.floor(100 * k * 0.995 * 10) / 10 + 'px';
+    });
+  }
+  fitWm();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitWm);
+  var fitT = 0;
+  window.addEventListener('resize', function () { clearTimeout(fitT); fitT = setTimeout(fitWm, 120); });
   window.abInit($('main') || document);
   onScroll();
 })();
