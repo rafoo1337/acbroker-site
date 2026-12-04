@@ -67,7 +67,11 @@
       return { el: el, k: parseFloat(el.getAttribute('data-parallax')) || 0, cur: 0 };
     });
   }
+  var pxOn = false;
   function loopParallax() {
+    // крутится, только пока есть что двигать: без холостой нагрузки на каждый кадр
+    if (!px.length) { pxOn = false; return; }
+    pxOn = true;
     var vh = window.innerHeight;
     for (var i = 0; i < px.length; i++) {
       var p = px[i];
@@ -84,7 +88,8 @@
   // ---------- плавный скролл ----------
   var lenis = null;
   if (anim && window.Lenis) {
-    lenis = new window.Lenis({ duration: 1.2, easing: function (t) { return Math.min(1, 1.001 - Math.pow(2, -10 * t)); }, smoothWheel: true });
+    // мягкая инерция колеса (lerp), без рывков в конце
+    lenis = new window.Lenis({ lerp: 0.085, wheelMultiplier: 0.9, smoothWheel: true });
     window.abLenis = lenis;
     var raf = function (t) { lenis.raf(t); requestAnimationFrame(raf); };
     requestAnimationFrame(raf);
@@ -94,7 +99,11 @@
     var id = decodeURIComponent((hash || '').replace(/^#/, ''));
     var el = id && document.getElementById(id);
     if (!el) return false;
-    if (lenis && !instant) lenis.scrollTo(el, { offset: -headerOffset() + (id === 'raschet' ? 0 : 1) });
+    if (lenis && !instant) {
+      // к якорю — одним плавным движением фиксированной длины, колесо на это время не мешает
+      var dist = Math.abs(el.getBoundingClientRect().top);
+      lenis.scrollTo(el, { offset: -headerOffset() + (id === 'raschet' ? 0 : 1), duration: Math.min(2.2, 1.1 + dist / 6000), easing: function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }, lock: true });
+    }
     else { var y = el.getBoundingClientRect().top + window.scrollY - headerOffset(); window.scrollTo(0, Math.max(0, y)); }
     return true;
   }
@@ -140,6 +149,7 @@
     reveal(container);
     globes(container);
     collectParallax(document);
+    if (anim && px.length && !pxOn) requestAnimationFrame(loopParallax);
     if (window.abPage) window.abPage(nav);
   }
 
@@ -206,7 +216,6 @@
   }
 
   initPage($('main') || document, false);
-  if (anim) requestAnimationFrame(loopParallax);
   // если пришли по ссылке с якорем — после разбивки текста высоты могли измениться
   if (location.hash) setTimeout(function () { scrollToHash(location.hash, true); }, 60);
 })();

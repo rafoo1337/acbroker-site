@@ -48,6 +48,9 @@ const ok = (cond, msg) => { console.log((cond ? 'ok   ' : 'FAIL ') + msg); if (!
   ok(/\(Я\)$/.test(decodeURIComponent(await p.getAttribute('#calc [data-calc-wa]', 'href'))), 'калькулятор → WhatsApp с меткой (Я)');
 
   // назад на главную по логотипу, потом форма
+  // калькулятор теперь ниже первого экрана: шапка прячется при прокрутке вниз, как у человека — сначала наверх
+  await p.evaluate(() => (window.abLenis ? window.abLenis.scrollTo(0, { immediate: true }) : window.scrollTo(0, 0)));
+  await p.waitForTimeout(400);
   await p.click('.hdr .logo');
   await p.waitForURL('http://localhost:8815/');
   await p.waitForFunction(() => !document.querySelector('.pt.is-in, .pt.is-out'), null, { timeout: 5000 });

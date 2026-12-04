@@ -36,9 +36,9 @@
       if (i === 0 && m >= toMin(r.from)) continue;
       var when = i === 0 ? 'сегодня' : i === 1 ? 'завтра' : DAY_ACC[d];
       var shortWhen = i === 0 ? 'в ' + hhmm(r.from) : i === 1 ? 'завтра' : DAY_SHORT[d];
-      return { on: false, text: 'Ответим ' + when + ' в ' + hhmm(r.from), short: 'Ответим ' + shortWhen };
+      return { on: false, text: 'Ответим быстро', short: 'Ответим быстро', when: when + ' в ' + hhmm(r.from), shortWhen: shortWhen };
     }
-    return { on: false, text: 'Ответим в рабочее время', short: 'Ответим в WhatsApp' };
+    return { on: false, text: 'Ответим быстро', short: 'Ответим в WhatsApp' };
   }
   function paintStatus() {
     var st = getStatus();
