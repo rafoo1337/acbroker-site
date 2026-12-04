@@ -152,7 +152,6 @@ export function buildSite(C, { drafts = false, version = '', year = new Date().g
 
   const heroHome = () => `<section class="hero hero-home" id="top" data-cta="calc">
   ${heroBg(photos.hero, 'photos.hero')}
-  ${frame('hero-frame')}
   ${filled(photos.heroPerson) ? `<img class="hero-person" src="${esc(photos.heroPerson)}" alt="" aria-hidden="true">` : ''}
   <div class="wrap hero-grid">
     <div class="hero-copy">
@@ -749,7 +748,6 @@ ${analyticsCfg.consentRequired ? `<div class="ck" id="cookies" role="dialog" ari
 
   // Шапка для страниц без фото: тёмная плоскость с рамкой логотипа
   const pageHead = (kick, title, sub = '', extra = '') => `<section class="hero hero-plain">
-  ${frame('hero-frame hero-frame-s')}
   <div class="wrap">
     <p class="kicker"><span>${kick}</span></p>
     <h1 class="h1 h1-page" data-split="chars">${title}</h1>
@@ -798,7 +796,6 @@ ${analyticsCfg.consentRequired ? `<div class="ck" id="cookies" role="dialog" ari
     const faq = [...(s.faq || []), ...homeFaq.slice(0, 3)];
     const hero = `<section class="hero hero-svc" data-cta="${s.side === 'calc' ? 'calc' : 'wa'}">
   ${heroBg(s.photo || photos.hero, `services[${s.slug}].photo`)}
-  ${frame('hero-frame')}
   <div class="wrap hero-grid">
     <div class="hero-copy">
       <nav class="crumbs" aria-label="Навигация"><a href="/">Главная</a><span>/</span><a href="/#uslugi">Услуги</a><span>/</span><span>${esc(s.card || s.name)}</span></nav>

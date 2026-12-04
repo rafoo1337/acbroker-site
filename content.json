@@ -209,9 +209,9 @@
   "_video": "Видео на фон. Пустой src — вместо видео кадр-заставка или сланцевая плоскость. Источники и лицензии — assets/video/LICENSE.md.",
   "video": {
     "hero": {
-      "src": "/assets/video/port.mp4",
-      "poster": "/assets/video/port.jpg",
-      "posterMobile": "/assets/video/port-m.jpg"
+      "src": "/assets/video/road.mp4",
+      "poster": "/assets/video/road.jpg",
+      "posterMobile": "/assets/video/road-m.jpg"
     },
     "route": {
       "src": "/assets/video/route.mp4",
@@ -219,9 +219,9 @@
       "posterMobile": "/assets/video/route-m.jpg"
     },
     "contact": {
-      "src": "/assets/video/road.mp4",
-      "poster": "/assets/video/road.jpg",
-      "posterMobile": "/assets/video/road-m.jpg"
+      "src": "/assets/video/route.mp4",
+      "poster": "/assets/video/route.jpg",
+      "posterMobile": "/assets/video/route-m.jpg"
     }
   },
   "hero": {
