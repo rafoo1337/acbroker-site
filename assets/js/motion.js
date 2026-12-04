@@ -108,11 +108,32 @@
     if (history.replaceState) history.replaceState(history.state, '', url.hash);
   });
 
+  // ---------- 3D-глобус (Three.js): грузится, только когда блок рядом с экраном ----------
+  function globes(root) {
+    $$('[data-globe]', root).forEach(function (el) {
+      if (el._ab) return;
+      el._ab = 1;
+      var gl = false;
+      try { var c = document.createElement('canvas'); gl = !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) {}
+      if (!gl || !('IntersectionObserver' in window)) { el.classList.add('is-static'); return; }
+      var io2 = new IntersectionObserver(function (en) {
+        if (!en[0].isIntersecting) return;
+        io2.disconnect();
+        var abs = function (u) { return new URL(el.getAttribute(u), location.href).href; };
+        Promise.all([import(abs('data-src')), import(abs('data-mod'))])
+          .then(function (m) { return m[1].initGlobe(el, m[0], abs('data-dots')); })
+          .catch(function () { el.classList.add('is-static'); });
+      }, { rootMargin: '400px' });
+      io2.observe(el);
+    });
+  }
+
   // ---------- запуск страницы ----------
   function initPage(container, nav) {
     if (window.abInit && nav) window.abInit(container);
     split(container);
     reveal(container);
+    globes(container);
     collectParallax(document);
     if (window.abPage) window.abPage(nav);
   }

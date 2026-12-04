@@ -24,14 +24,19 @@
     var n = almatyNow();
     var dow = n.getDay() || 7;
     var m = n.getHours() * 60 + n.getMinutes();
-    if (H.days.indexOf(dow) > -1 && m >= toMin(H.from) && m < toMin(H.to)) return { on: true, text: 'Брокеры на связи', short: 'Брокеры на связи' };
+    // основной график + дополнительные (например, суббота с другими часами)
+    var ranges = [{ days: H.days, from: H.from, to: H.to }].concat(H.more || []);
+    var rangeFor = function (d) { for (var k = 0; k < ranges.length; k++) if (ranges[k].days.indexOf(d) > -1) return ranges[k]; return null; };
+    var today = rangeFor(dow);
+    if (today && m >= toMin(today.from) && m < toMin(today.to)) return { on: true, text: 'Брокеры на связи', short: 'Брокеры на связи' };
     for (var i = 0; i < 8; i++) {
       var d = ((dow - 1 + i) % 7) + 1;
-      if (H.days.indexOf(d) === -1) continue;
-      if (i === 0 && m >= toMin(H.from)) continue;
+      var r = rangeFor(d);
+      if (!r) continue;
+      if (i === 0 && m >= toMin(r.from)) continue;
       var when = i === 0 ? 'сегодня' : i === 1 ? 'завтра' : DAY_ACC[d];
-      var shortWhen = i === 0 ? 'в ' + hhmm(H.from) : i === 1 ? 'завтра' : DAY_SHORT[d];
-      return { on: false, text: 'Ответим ' + when + ' в ' + hhmm(H.from), short: 'Ответим ' + shortWhen };
+      var shortWhen = i === 0 ? 'в ' + hhmm(r.from) : i === 1 ? 'завтра' : DAY_SHORT[d];
+      return { on: false, text: 'Ответим ' + when + ' в ' + hhmm(r.from), short: 'Ответим ' + shortWhen };
     }
     return { on: false, text: 'Ответим в рабочее время', short: 'Ответим в WhatsApp' };
   }
@@ -81,7 +86,13 @@
       else if (y > lastY + 4) { hdr.classList.remove('is-shown'); closeDd(); }
     }
     lastY = y;
+    if (fab) {
+      var k = document.getElementById('kontakty');
+      var nearEnd = k && k.getBoundingClientRect().top < window.innerHeight;
+      fab.classList.toggle('is-on', y > window.innerHeight * 0.9 && !nearEnd && !menuOpen);
+    }
   };
+  var fab = $('[data-fab]');
   window.addEventListener('scroll', onScroll, { passive: true });
 
   var ddSets = [];
@@ -255,6 +266,9 @@
         b.setAttribute('aria-selected', String(on));
       });
       msgs.forEach(function (m) { m.hidden = +m.getAttribute('data-s') > n; });
+      var typing = $('[data-chat-typing]', proc);
+      if (typing && n > 1 && !reduced) { typing.textContent = 'печатает…'; clearTimeout(proc._ty); proc._ty = setTimeout(function () { typing.textContent = 'на связи'; }, 900); }
+      proc.classList.toggle('is-auto', auto);
       if (user) { auto = false; clearTimeout(timer); track('process_step', { step: n }); }
     };
     var tick = function () {
@@ -411,6 +425,7 @@
         // MP4 (H.264) — основной; где он не играет (сборки Chromium без кодека), берём WebM с тем же именем
         if (v.canPlayType && !v.canPlayType('video/mp4; codecs="avc1.42E01E"') && v.canPlayType('video/webm; codecs="vp9"')) src = src.replace(/\.mp4$/, '.webm');
         v.src = src;
+        v.playbackRate = 0.85;
         v.addEventListener('playing', function () { v.classList.add('is-on'); }, { once: true });
         var pr = v.play && v.play();
         if (pr && pr.catch) pr.catch(function () {});
