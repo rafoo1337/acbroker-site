@@ -45,5 +45,10 @@ export const waIcon = (cls = '') =>
 export const tgIcon = (cls = '') =>
   `<svg class="i ${cls}" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M20.67 4.3 2.95 11.13c-1.2.48-1.2 1.16-.22 1.46l4.55 1.42 1.75 5.37c.21.59.11.82.73.82.48 0 .69-.22.96-.48l2.3-2.24 4.79 3.54c.88.49 1.52.24 1.74-.82l3.15-14.84c.32-1.29-.5-1.88-1.33-1.5zM8.6 13.7l9.2-5.8c.46-.28.88-.13.53.18l-7.88 7.11-.3 3.27z"/></svg>`;
 
+// Знак для аватара в переписке: рамка из логотипа AcBroker
 export const logoMark = (cls = '') =>
-  `<svg class="logo-mark ${cls}" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="var(--navy)"/><path d="M10.5 27.5 17.6 12h1.8l7.1 15.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.6 21.8h9.2" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="29.5" cy="12.5" r="3" fill="var(--amber)"/></svg>`;
+  `<svg class="logo-mark ${cls}" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><rect width="40" height="40" fill="var(--slate)"/><path d="M9 26V12h22v14h-6M15 26H9" fill="none" stroke="#fff" stroke-width="2.4"/><rect x="15" y="17" width="10" height="4" fill="var(--accent)"/></svg>`;
+
+// Кнопка-стрелка: единственная круглая форма системы
+export const arr = (dir = 'r', cls = '') =>
+  `<span class="arr arr-${dir} ${cls}" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square">${dir === 'd' ? '<path d="m7 10 5 5 5-5"/>' : dir === 'ur' ? '<path d="M8 16 16 8M9.5 8H16v6.5"/>' : '<path d="m10 7 5 5-5 5"/>'}</svg></span>`;

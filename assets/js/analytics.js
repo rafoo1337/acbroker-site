@@ -251,20 +251,45 @@
     }, 1500);
   });
 
-  // Какие блоки досмотрели
+  // Какие блоки досмотрели. abPage() вызывается при загрузке и после каждого перехода Barba (assets/js/motion.js)
+  var SECTIONS = ['situacii', 'ceny', 'kak-rabotaem', 'riski', 'o-kompanii', 'otzyvy', 'gde-my', 'voprosy', 'kontakty'];
+  var io = null;
+  var seen = {};
   if ('IntersectionObserver' in window) {
-    var seen = {};
-    var io = new IntersectionObserver(function (entries) {
+    io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         var id = en.target.id;
         if (en.isIntersecting && !seen[id]) { seen[id] = 1; window.abTrack('section_view', { section: id }); io.unobserve(en.target); }
       });
     }, { threshold: 0.35 });
-    document.addEventListener('DOMContentLoaded', function () {
-      ['situacii', 'ceny', 'kak-rabotaem', 'riski', 'o-kompanii', 'otzyvy', 'gde-my', 'voprosy', 'kontakty'].forEach(function (id) {
-        var el = document.getElementById(id);
-        if (el) io.observe(el);
-      });
-    });
   }
+  var observeSections = function () {
+    if (!io) return;
+    io.disconnect();
+    seen = {};
+    SECTIONS.forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) io.observe(el);
+    });
+  };
+
+  // Просмотр страницы после перехода без перезагрузки: GA4 page_view, Метрика hit, Mixpanel pageview.
+  // Первый просмотр счётчики отправляют сами при запуске.
+  var lastUrl = location.href;
+  window.abPage = function (nav) {
+    observeSections();
+    if (!nav || location.href === lastUrl) return;
+    var ref = lastUrl;
+    lastUrl = location.href;
+    if (cfg.debug && window.console) console.info('[analytics] page_view', location.pathname);
+    if (consent !== 'all') return;
+    if (gtagOn && cfg.ga4) window.gtag('event', 'page_view', { page_location: location.href, page_path: location.pathname, page_title: document.title, page_referrer: ref });
+    if (cfg.ym && window.ym) window.ym(Number(cfg.ym), 'hit', location.href, { title: document.title, referer: ref });
+    if (cfg.mixpanel) {
+      if (mpReady && window.mixpanel.track_pageview) window.mixpanel.track_pageview();
+      else if (!mpReady) mpQueue.push(['$mp_web_page_view', { current_url_path: location.pathname, current_page_title: document.title }]);
+    }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { observeSections(); });
+  else observeSections();
 })();

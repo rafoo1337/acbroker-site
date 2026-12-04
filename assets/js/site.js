@@ -1,4 +1,6 @@
 // Поведение страницы: статус «на связи», WhatsApp с меткой источника, калькулятор, шаги, форма заявки.
+// Всё, что живёт внутри <main>, запускается через window.abInit(root): при загрузке и заново после
+// перехода Barba (assets/js/motion.js). Шапка, подвал и нижняя панель общие — запускаются один раз.
 (function () {
   'use strict';
   var C = {};
@@ -7,8 +9,8 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var track = function (n, p) { if (window.abTrack) window.abTrack(n, p || {}); };
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var fmt = function (n) { return Math.round(n).toLocaleString('ru-RU').replace(/ /g, ' '); };
-  var parse = function (v) { var n = parseFloat(String(v).replace(/\s| | /g, '').replace(',', '.').replace(/[^\d.]/g, '')); return isFinite(n) ? n : 0; };
+  var fmt = function (n) { return Math.round(n).toLocaleString('ru-RU').replace(/\u00a0/g, '\u2009'); };
+  var parse = function (v) { var n = parseFloat(String(v).replace(/\s|\u2009|\u00a0/g, '').replace(',', '.').replace(/[^\d.]/g, '')); return isFinite(n) ? n : 0; };
 
   // ---------- статус «на связи» по времени Алматы (UTC+5) ----------
   var DAY_ACC = ['', 'в понедельник', 'во вторник', 'в среду', 'в четверг', 'в пятницу', 'в субботу', 'в воскресенье'];
@@ -45,7 +47,6 @@
     });
     $$('[data-offhours]').forEach(function (el) { el.hidden = st.on; });
   }
-  paintStatus();
   setInterval(paintStatus, 60000);
 
   // ---------- WhatsApp: текст + метка источника (G)/(Я) для учёта заявок в WhatsApp Business ----------
@@ -59,48 +60,70 @@
     if (!C.wa) return '#kontakty';
     return 'https://wa.me/' + C.wa + '?text=' + encodeURIComponent((text || 'Здравствуйте!').trim() + srcTag());
   }
-  $$('a[data-wa]').forEach(function (a) {
-    if (a.hasAttribute('data-calc-wa') || a.hasAttribute('data-describe-wa')) return;
-    a.href = waHref(a.getAttribute('data-wa'));
-  });
+  function paintWa(root) {
+    $$('a[data-wa]', root).forEach(function (a) {
+      if (a.hasAttribute('data-calc-wa') || a.hasAttribute('data-describe-wa')) return;
+      a.href = waHref(a.getAttribute('data-wa'));
+    });
+  }
 
-  // ---------- шапка ----------
+  // ---------- шапка (один раз) ----------
   var hdr = $('[data-hdr]');
-  var onScroll = function () { if (hdr) hdr.classList.toggle('is-scrolled', window.scrollY > 8); };
-  onScroll();
+  var lastY = window.scrollY;
+  var onScroll = function () {
+    if (!hdr) return;
+    var y = window.scrollY;
+    var menuOpen = mnav && !mnav.hidden;
+    if (y < 160 && !menuOpen) { hdr.classList.remove('is-pinned', 'is-shown'); }
+    else if (y > 640) {
+      if (!hdr.classList.contains('is-pinned')) hdr.classList.add('is-pinned');
+      if (y < lastY - 4 || menuOpen) hdr.classList.add('is-shown');
+      else if (y > lastY + 4) { hdr.classList.remove('is-shown'); closeDd(); }
+    }
+    lastY = y;
+  };
   window.addEventListener('scroll', onScroll, { passive: true });
 
+  var ddSets = [];
+  var closeDd = function () { ddSets.forEach(function (f) { f(false); }); };
   $$('[data-dd]').forEach(function (btn) {
     var panel = document.getElementById(btn.getAttribute('aria-controls'));
     var set = function (open) { btn.setAttribute('aria-expanded', String(open)); panel.hidden = !open; };
+    ddSets.push(set);
     btn.addEventListener('click', function (e) { e.stopPropagation(); set(panel.hidden); });
+    panel.addEventListener('click', function (e) { if (e.target.closest('a')) set(false); });
     document.addEventListener('click', function (e) { if (!panel.hidden && !panel.contains(e.target)) set(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) { set(false); btn.focus(); } });
   });
 
   var burger = $('[data-burger]');
   var mnav = $('#mnav');
+  var setMenu = function () {};
   if (burger && mnav) {
-    var setMenu = function (open) {
+    setMenu = function (open) {
       burger.setAttribute('aria-expanded', String(open));
       burger.setAttribute('aria-label', open ? 'Закрыть меню' : 'Открыть меню');
       mnav.hidden = !open;
       document.documentElement.style.overflow = open ? 'hidden' : '';
+      if (window.abLenis) { if (open) window.abLenis.stop(); else window.abLenis.start(); }
     };
     burger.addEventListener('click', function () { setMenu(mnav.hidden); });
     mnav.addEventListener('click', function (e) { if (e.target.closest('a')) setMenu(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !mnav.hidden) setMenu(false); });
   }
+  window.abCloseMenus = function () { setMenu(false); closeDd(); };
 
   // ---------- калькулятор ----------
   var CUR = { KZT: '₸', USD: '$', CNY: '¥', EUR: '€', RUB: '₽' };
   var rates = { KZT: 1 };
   var rateDate = '';
+  var ratesState = 'idle';
   var K = C.calc || { vat: 16, fee: 0 };
   Object.keys(K.fallback || {}).forEach(function (k) { if (K.fallback[k] > 0) rates[k] = K.fallback[k]; });
 
-  var calcs = $$('[data-calc]');
-  calcs.forEach(function (form) {
+  function initCalc(form) {
+    if (form._ab) return;
+    form._ab = 1;
     var f = form.elements;
     var lastCur = 'KZT';
     form.addEventListener('submit', function (e) { e.preventDefault(); });
@@ -128,10 +151,10 @@
       var fee = cv > 0 ? (K.fee || 0) : 0;
       var total = duty + vat + fee;
       var out = function (n, v) { var el = $('[data-out="' + n + '"]', form); if (el) el.textContent = v; };
-      out('total', total > 0 ? '≈ ' + fmt(total) + ' ₸' : '—');
-      out('duty', fmt(duty) + ' ₸');
-      out('vat', fmt(vat) + ' ₸');
-      out('fee', fmt(fee) + ' ₸');
+      out('total', total > 0 ? '≈ ' + fmt(total) + ' ₸' : '—');
+      out('duty', fmt(duty) + ' ₸');
+      out('vat', fmt(vat) + ' ₸');
+      out('fee', fmt(fee) + ' ₸');
       out('rate', String(rate).replace('.', ',') + '%');
       ['duty', 'vat', 'fee'].forEach(function (b) {
         var el = $('[data-bar="' + b + '"]', form);
@@ -184,42 +207,40 @@
     form._compute = compute;
     fillCurrencies();
     compute(false);
-  });
+  }
 
-  // Курсы Нацбанка подтягиваются с сервера; если сервера нет — калькулятор работает в тенге
-  if (calcs.length && C.rates) {
+  // Курсы Нацбанка подтягиваются с сервера один раз; если сервера нет — калькулятор работает в тенге
+  function loadRates() {
+    if (ratesState !== 'idle' || !C.rates) return;
+    ratesState = 'loading';
     fetch(C.rates, { headers: { Accept: 'application/json' } })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
+        ratesState = 'done';
         if (!d || !d.rates) return;
         Object.keys(d.rates).forEach(function (k) { if (d.rates[k] > 0) rates[k] = d.rates[k]; });
         rateDate = d.date || '';
-        calcs.forEach(function (f) { f._fill(); f._compute(false); });
+        $$('[data-calc]').forEach(function (f) { if (f._fill) { f._fill(); f._compute(false); } });
       })
-      .catch(function () {});
+      .catch(function () { ratesState = 'done'; });
   }
 
-  // Кнопка «Рассчитать платежи»: подсветить калькулятор
-  $$('a[href="#raschet"], a[href="/#raschet"]').forEach(function (a) {
-    a.addEventListener('click', function () {
-      var card = $('#raschet .calc');
-      if (!card) return;
-      card.animate && !reduced && card.animate([{ boxShadow: '0 0 0 0 rgba(239,162,58,.0)' }, { boxShadow: '0 0 0 8px rgba(239,162,58,.35)' }, { boxShadow: '0 0 0 0 rgba(239,162,58,.0)' }], { duration: 1200, delay: 350 });
-    });
-  });
-
   // ---------- «Опишите товар» → WhatsApp ----------
-  $$('[data-describe]').forEach(function (form) {
+  function initDescribe(form) {
+    if (form._ab) return;
+    form._ab = 1;
     var ta = form.elements.what;
     var btn = $('[data-describe-wa]', form);
     var upd = function () { btn.href = waHref(btn.getAttribute('data-wa') + (ta.value.trim() || '')); };
     form.addEventListener('submit', function (e) { e.preventDefault(); });
     ta.addEventListener('input', upd);
     upd();
-  });
+  }
 
   // ---------- шаги «Как работаем» ----------
-  $$('[data-proc]').forEach(function (proc) {
+  function initProc(proc) {
+    if (proc._ab) return;
+    proc._ab = 1;
     var btns = $$('.proc-step', proc);
     var chat = $('[data-chat]', proc);
     var msgs = $$('.msg', chat);
@@ -239,7 +260,7 @@
     var tick = function () {
       if (!auto) return;
       timer = setTimeout(function () {
-        if (!auto) return;
+        if (!auto || !document.contains(proc)) return;
         show(cur >= btns.length ? 1 : cur + 1);
         tick();
       }, cur >= btns.length ? 5200 : 2800);
@@ -252,7 +273,7 @@
       }, { threshold: 0.4 });
       io.observe(proc);
     }
-  });
+  }
 
   // ---------- форма заявки ----------
   var cookie = function (n) { var m = document.cookie.match(new RegExp('(?:^|;\\s*)' + n + '=([^;]+)')); return m ? decodeURIComponent(m[1]) : ''; };
@@ -271,7 +292,9 @@
     return r;
   };
 
-  $$('[data-lead]').forEach(function (form) {
+  function initLead(form) {
+    if (form._ab) return;
+    form._ab = 1;
     var f = form.elements;
     var err = $('[data-lead-err]', form);
     var ok = $('[data-lead-ok]', form);
@@ -354,5 +377,79 @@
         })
         .then(function () { btn.disabled = false; label.textContent = was; });
     });
+  }
+
+
+  // ---------- ситуации: вкладки ----------
+  function initSit(box) {
+    if (box._ab) return;
+    box._ab = 1;
+    var tabs = $$('[data-sit-tab]', box);
+    var panels = $$('.sit-panel', box);
+    var n = $('[data-sit-n]', box.closest('section') || document);
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function () {
+        tabs.forEach(function (x, j) { x.classList.toggle('is-on', j === i); x.setAttribute('aria-selected', String(j === i)); });
+        panels.forEach(function (p, j) {
+          p.hidden = j !== i;
+          if (j === i) $$('[data-split]', p).forEach(function (e) { e.classList.toggle('is-in', false); void e.offsetWidth; e.classList.toggle('is-in', true); });
+        });
+        if (n) n.textContent = String(i + 1);
+      });
+    });
+  }
+
+  // ---------- видео на фоне: только на широком экране, без «экономии трафика» и «уменьшить движение» ----------
+  function initVideo(root) {
+    var conn = navigator.connection || {};
+    if (reduced || conn.saveData || window.innerWidth < 768) return;
+    $$('video[data-src]', root).forEach(function (v) {
+      if (v._ab) return;
+      v._ab = 1;
+      var go = function () {
+        var src = v.getAttribute('data-src');
+        // MP4 (H.264) — основной; где он не играет (сборки Chromium без кодека), берём WebM с тем же именем
+        if (v.canPlayType && !v.canPlayType('video/mp4; codecs="avc1.42E01E"') && v.canPlayType('video/webm; codecs="vp9"')) src = src.replace(/\.mp4$/, '.webm');
+        v.src = src;
+        v.addEventListener('playing', function () { v.classList.add('is-on'); }, { once: true });
+        var pr = v.play && v.play();
+        if (pr && pr.catch) pr.catch(function () {});
+      };
+      if (!('IntersectionObserver' in window)) return go();
+      var io = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { io.disconnect(); go(); } }, { rootMargin: '200px' });
+      io.observe(v);
+    });
+  }
+
+  // ---------- запуск страницы ----------
+  // root — <main> текущей страницы. Повторный вызов на тех же элементах ничего не ломает (флаг _ab).
+  window.abInit = function (root) {
+    root = root || document;
+    // заголовок под объявление: при первой загрузке его ставит скрипт в разметке, после перехода — здесь
+    var hero = $('.hero[data-cta]', root);
+    if (hero && window.abHL && $('[data-hl="h1"]', hero)) window.abHL(hero);
+    paintWa(root);
+    paintStatus();
+    $$('[data-calc]', root).forEach(initCalc);
+    if ($('[data-calc]', root)) loadRates();
+    $$('[data-describe]', root).forEach(initDescribe);
+    $$('[data-proc]', root).forEach(initProc);
+    $$('[data-lead]', root).forEach(initLead);
+    $$('[data-sit]', root).forEach(initSit);
+    if (document.readyState === 'complete') initVideo(root);
+    else window.addEventListener('load', function () { initVideo(root); }, { once: true });
+  };
+
+  // Кнопка «Рассчитать платежи»: подсветить калькулятор (делегирование — работает и после переходов)
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a[href="#raschet"], a[href="/#raschet"]');
+    if (!a || reduced) return;
+    var card = $('#raschet .calc');
+    if (!card) return;
+    setTimeout(function () { card.classList.remove('is-flash'); void card.offsetWidth; card.classList.add('is-flash'); }, 500);
   });
+
+  paintWa(document);
+  window.abInit($('main') || document);
+  onScroll();
 })();

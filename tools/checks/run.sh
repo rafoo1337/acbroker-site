@@ -6,6 +6,7 @@
 #   an.cjs             — GA4 / Google Ads / Метрика / Mixpanel с тестовыми ID, телефон не утекает в события
 #   overflow.cjs       — нет горизонтальной прокрутки и обрезанных кнопок на 9 страницах × 11 ширин
 #   header-status.cjs  — шапка помещается при всех вариантах статуса «на связи»
+#   barba.cjs          — после переходов без перезагрузки работают калькулятор, форма, метки (G)/(Я), head и page_view
 set -e
 cd "$(dirname "$0")/../.."
 C=tools/checks
@@ -26,3 +27,4 @@ echo "== e2e (с WhatsApp)"; node $C/e2e2.cjs
 echo "== аналитика"; node $C/an.cjs
 echo "== переполнение"; node $C/overflow.cjs
 echo "== статус в шапке"; node $C/header-status.cjs
+echo "== переходы Barba"; node $C/barba.cjs

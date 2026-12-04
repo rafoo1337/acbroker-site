@@ -1,0 +1,186 @@
+// Движение как у референса (docs/DESIGN.md, раздел 7):
+//   Splitting.js — буквы заголовков и строки абзацев выезжают из-под маски;
+//   IntersectionObserver + CSS-transitions — появление блоков, кривая cubic-bezier(.25,.74,.22,.99) 1.6s;
+//   свой параллакс на requestAnimationFrame + lerp; Lenis — плавный скролл колесом;
+//   Barba.js — переходы между страницами без перезагрузки.
+// При prefers-reduced-motion ничего из этого не включается. Без JS контент виден (скрытие только под html.anim).
+(function () {
+  'use strict';
+  var html = document.documentElement;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var anim = !reduced && html.classList.contains('anim');
+  window.abMotion = true;
+
+  // ---------- разбивка текста ----------
+  function split(root) {
+    if (!anim || !window.Splitting) return;
+    $$('[data-split]', root).forEach(function (el) {
+      if (el.classList.contains('splitting')) return;
+      var mode = el.getAttribute('data-split');
+      var text = el.textContent.replace(/\s+/g, ' ').trim();
+      if (!text) return;
+      // ссылки и заглушки внутри абзаца не режем, чтобы не сломать разметку
+      if (mode === 'lines' && el.querySelector('a, .ph, br')) { el.removeAttribute('data-split'); el.setAttribute('data-reveal', 'fade'); return; }
+      if (mode === 'chars' && el.querySelector('a, .ph')) { el.removeAttribute('data-split'); el.setAttribute('data-reveal', ''); return; }
+      window.Splitting({ target: el, by: mode === 'lines' ? 'lines' : 'chars' });
+      if (mode === 'chars') {
+        // скринридер читает заголовок целиком
+        el.setAttribute('aria-label', text);
+        $$('.word', el).forEach(function (w) { w.setAttribute('aria-hidden', 'true'); });
+      }
+    });
+  }
+
+  // ---------- появление при прокрутке ----------
+  var io = null;
+  function reveal(root) {
+    $$('[data-stagger]', root).forEach(function (g) {
+      Array.prototype.forEach.call(g.children, function (c, i) { c.style.setProperty('--i', Math.min(i, 8)); });
+    });
+    var els = $$('[data-reveal], [data-stagger], [data-split], .hero-frame, .geo-mapwrap', root);
+    if (!anim || !('IntersectionObserver' in window)) { els.forEach(function (e) { e.classList.add('is-in'); }); return; }
+    if (!io) {
+      io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) { en.target.classList.add('is-in'); io.unobserve(en.target); }
+        });
+      }, { rootMargin: '0px 0px -8% 0px', threshold: 0.01 });
+    }
+    els.forEach(function (e) { io.observe(e); });
+    // первый экран показываем сразу
+    $$('.hero [data-split], .hero [data-reveal], .hero [data-stagger], .hero-frame', root).forEach(function (e) {
+      requestAnimationFrame(function () { e.classList.add('is-in'); });
+    });
+  }
+
+  // ---------- параллакс: rAF + lerp ----------
+  var px = [];
+  function collectParallax(root) {
+    px = $$('[data-parallax]', root || document).map(function (el) {
+      return { el: el, k: parseFloat(el.getAttribute('data-parallax')) || 0, cur: 0 };
+    });
+  }
+  function loopParallax() {
+    var vh = window.innerHeight;
+    for (var i = 0; i < px.length; i++) {
+      var p = px[i];
+      var r = p.el.parentNode.getBoundingClientRect();
+      if (r.bottom < -vh * 0.5 || r.top > vh * 1.5) continue;
+      var target = (r.top + r.height / 2 - vh / 2) * -p.k;
+      p.cur += (target - p.cur) * 0.1;
+      if (Math.abs(target - p.cur) < 0.05) p.cur = target;
+      p.el.style.transform = 'translate3d(0,' + p.cur.toFixed(2) + 'px,0)';
+    }
+    requestAnimationFrame(loopParallax);
+  }
+
+  // ---------- плавный скролл ----------
+  var lenis = null;
+  if (anim && window.Lenis) {
+    lenis = new window.Lenis({ duration: 1.2, easing: function (t) { return Math.min(1, 1.001 - Math.pow(2, -10 * t)); }, smoothWheel: true });
+    window.abLenis = lenis;
+    var raf = function (t) { lenis.raf(t); requestAnimationFrame(raf); };
+    requestAnimationFrame(raf);
+  }
+  var headerOffset = function () { return window.innerWidth < 1024 ? 72 : 96; };
+  function scrollToHash(hash, instant) {
+    var id = decodeURIComponent((hash || '').replace(/^#/, ''));
+    var el = id && document.getElementById(id);
+    if (!el) return false;
+    if (lenis && !instant) lenis.scrollTo(el, { offset: -headerOffset() + (id === 'raschet' ? 0 : 1) });
+    else { var y = el.getBoundingClientRect().top + window.scrollY - headerOffset(); window.scrollTo(0, Math.max(0, y)); }
+    return true;
+  }
+  // Якоря на этой же странице (в том числе «/#ceny», когда мы уже на главной) — плавно, без перехода
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    var a = e.target.closest('a[href*="#"]');
+    if (!a || a.target === '_blank') return;
+    var url;
+    try { url = new URL(a.getAttribute('href'), location.href); } catch (x) { return; }
+    if (url.origin !== location.origin || url.pathname !== location.pathname || !url.hash) return;
+    if (!document.getElementById(decodeURIComponent(url.hash.slice(1)))) return;
+    e.preventDefault();
+    if (window.abCloseMenus) window.abCloseMenus();
+    scrollToHash(url.hash);
+    if (history.replaceState) history.replaceState(history.state, '', url.hash);
+  });
+
+  // ---------- запуск страницы ----------
+  function initPage(container, nav) {
+    if (window.abInit && nav) window.abInit(container);
+    split(container);
+    reveal(container);
+    collectParallax(document);
+    if (window.abPage) window.abPage(nav);
+  }
+
+  // ---------- Barba: переходы между страницами ----------
+  // В <head> меняются заголовок, описание, canonical, OG, JSON-LD и данные для заголовка под объявление.
+  var HEAD_SEL = 'title, meta[name="description"], meta[name="robots"], link[rel="canonical"], meta[property^="og:"], meta[name^="twitter:"], script[type="application/ld+json"], script#ab-headlines';
+  function syncHead(nextHtml) {
+    var doc = new DOMParser().parseFromString(nextHtml, 'text/html');
+    $$(HEAD_SEL, document.head).forEach(function (n) { n.parentNode.removeChild(n); });
+    var anchor = $('link[rel="stylesheet"]', document.head);
+    $$(HEAD_SEL, doc.head).forEach(function (n) {
+      var c = document.importNode(n, true);
+      if (c.tagName === 'SCRIPT') { var s = document.createElement('script'); s.type = c.type; if (c.id) s.id = c.id; s.textContent = c.textContent; c = s; }
+      if (c.tagName === 'TITLE' || c.tagName === 'META' || c.tagName === 'LINK') document.head.insertBefore(c, anchor);
+      else document.head.appendChild(c);
+    });
+    document.title = (doc.querySelector('title') || {}).textContent || document.title;
+  }
+
+  var pt = $('.pt');
+  var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+
+  if (anim && window.barba && window.Promise && 'pushState' in history) {
+    try {
+      window.barba.init({
+        debug: false,
+        timeout: 8000,
+        // не перехватываем: внешние, файлы, WhatsApp/телефон/почта, якоря на этой же странице, черновик-админку
+        prevent: function (o) {
+          var el = o.el;
+          var href = el.getAttribute('href') || '';
+          if (/^(tel:|mailto:)/.test(href) || el.origin !== location.origin) return true;
+          if (el.origin === location.origin && el.pathname === location.pathname && el.hash) return true;
+          if (/\.(pdf|xml|txt|jpg|png|svg|webp)$/i.test(el.pathname)) return true;
+          return false;
+        },
+        transitions: [{
+          name: 'curtain',
+          leave: function () {
+            if (window.abCloseMenus) window.abCloseMenus();
+            if (lenis) lenis.stop();
+            pt.classList.remove('is-out');
+            pt.classList.add('is-in');
+            return wait(800);
+          },
+          enter: function (data) {
+            var next = data.next.container;
+            document.body.className = next.getAttribute('data-body-class') || '';
+            syncHead(data.next.html);
+            var hash = location.hash;
+            window.scrollTo(0, 0);
+            if (lenis) { lenis.scrollTo(0, { immediate: true }); lenis.start(); }
+            initPage(next, true);
+            if (hash) setTimeout(function () { scrollToHash(hash, true); }, 50);
+            var hdr = $('[data-hdr]');
+            if (hdr && !hash) hdr.classList.remove('is-pinned', 'is-shown');
+            pt.classList.remove('is-in');
+            pt.classList.add('is-out');
+            return wait(900).then(function () { pt.classList.remove('is-out'); });
+          },
+        }],
+      });
+    } catch (e) { if (window.console) console.warn('barba', e); }
+  }
+
+  initPage($('main') || document, false);
+  if (anim) requestAnimationFrame(loopParallax);
+  // если пришли по ссылке с якорем — после разбивки текста высоты могли измениться
+  if (location.hash) setTimeout(function () { scrollToHash(location.hash, true); }, 60);
+})();

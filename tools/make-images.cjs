@@ -6,7 +6,7 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const font = 'file://' + path.join(root, 'assets/fonts');
 const mark = fs.readFileSync(path.join(root, 'assets/img/favicon.svg'), 'utf8');
-const css = `@font-face{font-family:Onest;font-weight:100 900;src:url(${font}/onest-cyrillic-wght-normal.woff2)}@font-face{font-family:Onest;font-weight:100 900;src:url(${font}/onest-latin-wght-normal.woff2);unicode-range:U+0000-00FF}@font-face{font-family:Onest;font-weight:100 900;src:url(${font}/onest-latin-ext-wght-normal.woff2);unicode-range:U+20A0-20C0}*{margin:0;box-sizing:border-box}body{font-family:Onest;-webkit-font-smoothing:antialiased}`;
+const css = `@font-face{font-family:Onest;font-weight:100 900;src:url(${font}/inter-tight/inter-tight-cyrillic-wght-normal.woff2)}@font-face{font-family:Onest;font-weight:100 900;src:url(${font}/inter-tight/inter-tight-latin-wght-normal.woff2);unicode-range:U+0000-00FF}@font-face{font-family:Onest;font-weight:100 900;src:url(${font}/inter-tight/inter-tight-latin-ext-wght-normal.woff2);unicode-range:U+20A0-20C0}*{margin:0;box-sizing:border-box}body{font-family:Onest;-webkit-font-smoothing:antialiased}`;
 const og = `<html><head><style>${css}
 body{width:1200px;height:630px;background:#F6F4EF;position:relative;overflow:hidden;color:#0F1E33}
 .l{position:absolute;inset:0}.l path{fill:none;stroke:#D5CFC2;stroke-width:1.4}.l .t{stroke:#B9C2CF;stroke-width:3;stroke-dasharray:1.5 16;stroke-linecap:round}
