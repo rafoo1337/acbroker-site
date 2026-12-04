@@ -24,7 +24,7 @@ if (php && content.site.ratesEndpoint === '/api/rates') content.site.ratesEndpoi
 
 // Версия файлов для сброса кеша: хеш CSS и JS
 const hash = createHash('sha1');
-for (const f of ['assets/css/site.css', 'assets/js/site.js', 'assets/js/analytics.js', 'assets/js/motion.js']) hash.update(await readFile(join(root, f)));
+for (const f of ['assets/css/site.css', 'assets/js/site.js', 'assets/js/analytics.js', 'assets/js/motion.js', 'assets/js/globe.js']) hash.update(await readFile(join(root, f)));
 const version = hash.digest('hex').slice(0, 8);
 
 // Suisse Intl подключается, только если клиент купил веб-лицензию и положил файлы (README, раздел «Шрифт»)
@@ -44,7 +44,7 @@ const prefix = opt('base').replace(/\/$/, '');
 const rebase = (s) =>
   prefix
     ? s
-        .replace(/(href|src|action|data-src|poster)="\/(?!\/)/g, `$1="${prefix}/`)
+        .replace(/(href|src|action|data-src|data-dots|data-mod|poster)="\/(?!\/)/g, `$1="${prefix}/`)
         .replace(/url\((['"]?)\/(?!\/)/g, `url($1${prefix}/`)
         .replace(/"(lead|rates)":"\/api\//g, `"$1":"${prefix}/api/`)
         .replace(/<link rel="canonical"[^>]*>/, '<meta name="robots" content="noindex">')

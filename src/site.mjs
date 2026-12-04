@@ -77,7 +77,7 @@ export function buildSite(C, { drafts = false, version = '', year = new Date().g
   // Видео на фоне: на телефоне и при «уменьшить движение» — только кадр-заставка, видео грузится после страницы
   const bgVideo = (v, cls = '') => {
     if (!v || !filled(v.poster)) return '';
-    return `<div class="bgv ${cls}" aria-hidden="true" style="--p:url('${esc(v.poster)}');--pm:url('${esc(v.posterMobile || v.poster)}')">${filled(v.src) ? `<video muted loop playsinline preload="none" disablepictureinpicture data-src="${esc(v.src)}" data-parallax="0.08"></video>` : ''}</div>`;
+    return `<div class="bgv ${cls}" aria-hidden="true" style="--p:url('${esc(v.poster)}');--pm:url('${esc(v.posterMobile || v.poster)}')">${filled(v.src) ? `<video muted loop playsinline preload="none" disablepictureinpicture data-src="${esc(v.src)}"></video>` : ''}</div>`;
   };
 
   // Фигура из рамки логотипа AcBroker: верхняя планка, бока и нижние планки с разрывом посередине
@@ -128,41 +128,87 @@ export function buildSite(C, { drafts = false, version = '', year = new Date().g
   };
 
   // ---------- первый экран ----------
-  const registryChip = () =>
-    hasRegistry ? `<p class="chip">${icon('shield')}<span>Таможенный представитель · реестр КГД № ${ph(co.registryNumber, 'номер')}</span></p>` : '';
+  const regText = () => `Таможенный представитель · приказ КГД № ${ph(co.registryNumber, 'номер')}${filled(co.registryDate) ? ` от ${esc(co.registryDate)}` : ''}`;
+  const regYear = filled(co.registryDate) ? String(co.registryDate).slice(-4) : '';
+  const registryChip = () => (hasRegistry ? `<p class="chip">${icon('shield')}<span>${regText()}</span></p>` : '');
 
   const replyLine = () => (replyPh ? `<p class="hero-reply"><span>В рабочее время ответим за ${replyPh}</span></p>` : '');
 
   // Фон первого экрана: фото заказчика, если есть, иначе видео
   const heroBg = (src, path) =>
     filled(src)
-      ? `<div class="hero-media" aria-hidden="true">${slot(src, { r: '16/9', cls: 'hero-ph', eager: true, parallax: '0.12' })}</div>`
+      ? `<div class="hero-media" aria-hidden="true">${slot(src, { r: '16/9', cls: 'hero-ph', eager: true })}</div>`
       : `${path ? (missing.add(path), '') : ''}${bgVideo(videos.hero, 'hero-media')}`;
+
+  // Три факта под заголовком: только подтверждённые
+  const heroFacts = () => {
+    const f = [];
+    if (yearsOnMarket !== '') f.push([`${yearsOnMarket} ${plural(yearsOnMarket, ['год', 'года', 'лет'])}`, 'на рынке']);
+    if (hasRegistry && regYear) f.push([`с ${regYear}`, 'в реестре таможенных представителей']);
+    if (co.freeConsultation) f.push(['0 ₸', 'первичная консультация']);
+    else f.push(['Договор', 'счёт и закрывающие для ТОО и ИП']);
+    return `<ul class="hero-facts" data-stagger>${f.map(([b, s]) => `<li><b>${b}</b><span>${s}</span></li>`).join('')}</ul>`;
+  };
 
   const heroHome = () => `<section class="hero hero-home" id="top" data-cta="calc">
   ${heroBg(photos.hero, 'photos.hero')}
   ${frame('hero-frame')}
-  ${filled(photos.heroPerson) ? `<img class="hero-person" src="${esc(photos.heroPerson)}" alt="" aria-hidden="true" data-parallax="0.04">` : ''}
+  ${filled(photos.heroPerson) ? `<img class="hero-person" src="${esc(photos.heroPerson)}" alt="" aria-hidden="true">` : ''}
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      ${registryChip()}
       <h1 class="h1" data-hl="h1" data-split="chars">${esc(C.hero.h1)}</h1>
       <p class="hero-lead" data-hl="lead" data-split="lines">${esc(C.hero.lead)}</p>
       <script>abHL(document.currentScript.closest('section'))</script>
       <div class="cta-row" data-reveal>
-        <a class="btn btn-primary btn-lg cta-calc" href="#raschet" data-track="cta_calc"><span>Рассчитать платежи</span>${btnArrow}</a>
-        <a class="btn btn-wa btn-lg cta-wa" ${wa('Здравствуйте! Нужен таможенный брокер.', 'hero')}>${waIcon()}<span>Написать брокеру</span></a>
+        <a class="btn btn-primary btn-lg cta-wa" ${wa('Здравствуйте! Нужен таможенный брокер.', 'hero')}>${waIcon()}<span>Написать брокеру</span></a>
+        <a class="btn btn-line btn-lg cta-calc" href="#raschet" data-track="cta_calc"><span>Рассчитать платежи</span>${btnArrow}</a>
       </div>
     </div>
     <div class="hero-side" id="raschet" data-reveal>${calcCard('calc', 'hero_calc')}</div>
-    <div class="hero-foot" data-reveal="fade">${statusPill()}${replyLine()}<a class="hero-down" href="#cifry" aria-label="Дальше">${arr('d')}</a></div>
+    ${heroFacts()}
   </div>
 </section>`;
 
-  // ---------- почему мы: одна цифра или одна фраза + абзац ----------
+  // ---------- нам доверяют: логотипы бегущей строкой ----------
+  const clients = () => {
+    const list = (co.clientLogos || []).filter((l) => filled(l.src));
+    if (!list.length) return '';
+    const row = list.map((l) => `<li><img src="${esc(l.src)}" alt="${esc(l.name)}" loading="lazy" decoding="async"></li>`).join('');
+    return `<section class="clients" aria-label="Нам доверяют">
+  <div class="wrap clients-in">
+    <p class="clients-k">Нам доверяют</p>
+    <div class="marquee"><ul class="marquee-row">${row}</ul><ul class="marquee-row" aria-hidden="true">${row}</ul></div>
+  </div>
+</section>`;
+  };
+
+  // ---------- услуги: плитки + срочная полоса ----------
+  const services_ = () => {
+    const urgent = C.situations.find((s) => s.urgent && s.enabled);
+    const tiles = services.filter((s) => s.enabled).map(
+      (s, i) => `<li><a class="tile" href="${svcUrl(s)}"><span class="tile-n">${pad2(i)}</span><b class="tile-t">${esc(s.card || s.name)}</b><span class="tile-x">${esc(s.short)}</span>${arr('r')}</a></li>`
+    );
+    if (co.freeConsultation)
+      tiles.push(`<li><a class="tile tile-accent" ${wa('Здравствуйте! Нужна консультация по растаможке. Товар: ', 'services_consult')}><span class="tile-n">${pad2(tiles.length)}</span><b class="tile-t">Консультация — бесплатно</b><span class="tile-x">Код ТН ВЭД, платежи, документы и риски по вашей поставке.</span>${arr('r')}</a></li>`);
+    return `<section class="sec" id="uslugi" aria-labelledby="uslugi-h">
+  <div class="wrap">
+    ${kicker('Услуги')}
+    <div class="sec-head">${h2('Берём таможню на себя', 'uslugi-h')}<p class="note" data-reveal="fade">Импорт и экспорт под ключ: документы, код ТН ВЭД, платежи, декларация, сертификаты и сопровождение до выпуска.</p></div>
+    <ul class="tiles" data-stagger>${tiles.join('')}</ul>
+    ${urgent ? `<a class="urgent sit-urgent" ${wa(urgent.wa, 'situation', ` data-situation="${esc(urgent.key)}"`)} data-reveal>
+      <span class="urgent-k">Срочно</span>
+      <b class="urgent-t">${esc(urgent.title)}?</b>
+      <span class="urgent-x">${esc(urgent.text)}</span>
+      <span class="urgent-go">${waIcon()}<span>Написать брокеру</span>${arr('r')}</span>
+    </a>` : ''}
+  </div>
+</section>`;
+  };
+
+  // ---------- почему мы: одна цифра + факты ----------
   const numbers = () => {
     const list = [
-      { v: yearsOnMarket, l: `${yearsOnMarket !== '' ? plural(yearsOnMarket, ['год', 'года', 'лет']) : 'лет'} на рынке`, p: 'company.founded', ph: 'N' },
+      { v: yearsOnMarket, l: `${yearsOnMarket !== '' ? plural(yearsOnMarket, ['год', 'года', 'лет']) : 'лет'} на рынке таможенного оформления`, p: 'company.founded', ph: 'N' },
       { v: co.declarationsPerYear, l: `${plural(Number(digits(co.declarationsPerYear) || 5), ['декларация', 'декларации', 'деклараций'])} в год`, p: 'company.declarationsPerYear', ph: 'N' },
       { v: co.clients, l: 'компаний-клиентов', p: 'company.clients', ph: 'N' },
       { v: co.rating2gis, l: `рейтинг в 2ГИС${filled(co.reviews2gis) ? `, ${num(co.reviews2gis)} ${plural(co.reviews2gis, ['отзыв', 'отзыва', 'отзывов'])}` : ''}`, p: 'company.rating2gis', ph: '4,9', raw: true },
@@ -172,73 +218,46 @@ export function buildSite(C, { drafts = false, version = '', year = new Date().g
     const val = (f) => (filled(f.v) ? (f.raw ? esc(f.v) : num(f.v)) : `<span class="ph">${f.ph}</span>`);
     const [first, ...rest] = shown;
     const trust = [];
-    if (hasRegistry) trust.push([`Реестр таможенных представителей`, `№ ${ph(co.registryNumber, 'номер')}${filled(co.registryDate) ? ` от ${esc(co.registryDate)}` : ''}`, filled(co.registryCheckUrl) ? `<a class="more" href="${esc(co.registryCheckUrl)}" target="_blank" rel="noopener" data-track="registry_check">${arr('ur')}<span>Проверить на сайте КГД</span></a>` : '']);
-    if (has(co.riskCategory, 'company.riskCategory')) trust.push([`Категория риска: ${ph(co.riskCategory, 'низкая')}`, `Оценка КГД${filled(co.riskYear) ? ` за ${esc(co.riskYear)} год` : ''}`, '']);
-    trust.push(['Работаем по договору', 'Счёт и закрывающие документы для ТОО и ИП', '']);
-    trust.push(['Всё в WhatsApp', 'Документы, договор и статус груза — без поездок в офис', '']);
-    if (trust.length < 3) trust.push(['Расчёт на сайте', 'Пошлина, НДС и сбор за минуту, без регистрации', '']);
-    if (filled(co.url2gis) && filled(co.rating2gis)) trust.push(['Отзывы в 2ГИС', `${esc(co.rating2gis)} из 5`, `<a class="more" href="${esc(co.url2gis)}" target="_blank" rel="noopener" data-track="reviews_2gis">${arr('ur')}<span>Читать отзывы</span></a>`]);
+    if (hasRegistry) trust.push(['В реестре таможенных представителей', `Приказ КГД МФ РК № ${ph(co.registryNumber, 'номер')}${filled(co.registryDate) ? ` от ${esc(co.registryDate)}` : ''}`]);
+    trust.push(['Работаем по договору', 'Цену фиксируем до начала работы. Счёт и закрывающие документы для ТОО и ИП']);
+    trust.push(['Импорт и экспорт', 'Коммерческие грузы, оборудование, товары народного потребления и транспорт']);
+    if (has(co.riskCategory, 'company.riskCategory')) trust.push([`Категория риска: ${ph(co.riskCategory, 'низкая')}`, `Оценка КГД${filled(co.riskYear) ? ` за ${esc(co.riskYear)} год` : ''}`]);
     return `<section class="sec sec-dark why" id="cifry" aria-labelledby="cifry-h">
   <div class="wrap">
     ${kicker(`Почему ${esc(site.name)}`, '', 'cifry-h')}
     <div class="why-top">
-      ${first
-        ? `<div class="huge-wrap" data-reveal><p class="huge">${val(first)}</p><p class="huge-l">${first.l}</p></div>`
-        : `<p class="big big-accent" data-split="chars">До отправки груза</p>`}
-      <p class="lead why-lead" data-split="lines">Проверяем документы, подбираем код ТН ВЭД и считаем платежи, пока груз ещё у поставщика. На границе он не ждёт.</p>
+      ${first ? `<div class="huge-wrap" data-reveal><p class="huge">${val(first)}</p><p class="huge-l">${first.l}</p></div>` : `<p class="big big-accent" data-split="chars">До отправки груза</p>`}
+      <div class="why-r">
+        <p class="lead" data-split="lines">${filled(co.about) ? esc(co.about) : 'Проверяем документы, подбираем код ТН ВЭД и считаем платежи, пока груз ещё у поставщика.'}</p>
+        ${rest.length ? `<div class="nums" data-stagger>${rest.map((f) => `<div class="num"><b>${val(f)}</b><span class="num-l">${f.l}</span></div>`).join('')}</div>` : ''}
+      </div>
     </div>
-    ${rest.length ? `<div class="nums" data-stagger>${rest.map((f) => `<div class="num"><span class="num-l">${f.l}</span><b>${val(f)}</b></div>`).join('')}</div>` : ''}
-    <ul class="trust" data-stagger>${trust.slice(0, 3).map(([t, x, a]) => `<li><b>${t}</b><span>${x}</span>${a}</li>`).join('')}</ul>
+    <ul class="trust" data-stagger>${trust.slice(0, 3).map(([t, x], i) => `<li><span class="trust-n">${pad2(i)}</span><b>${t}</b><span>${x}</span></li>`).join('')}</ul>
   </div>
 </section>`;
   };
 
-  // ---------- ситуации: вкладки на плоскости акцента ----------
-  const situations = () => {
-    const list = C.situations.filter((s) => s.enabled || drafts);
-    C.situations.filter((s) => s.confirm && !s.enabled).forEach((s) => confirm.add(`Ситуация «${s.title}» выключена: включить, если компания это делает`));
-    return `<section class="sec sec-accent sits" id="situacii" aria-labelledby="situacii-h">
+  // ---------- из любой страны: 3D-глобус ----------
+  const route = () => `<section class="sec sec-deep route" id="geografiya" aria-labelledby="geo-h">
   <div class="wrap">
-    ${kicker('Какая у вас ситуация?', `<span class="kicker-n"><b data-sit-n>1</b> / ${list.length}</span>`, 'situacii-h')}
-    <div class="sit-box" data-sit>
-      <div class="sit-tabs" role="tablist" aria-label="Ситуации" data-stagger>
-        ${list.map((s, i) => `<button type="button" role="tab" class="sit-tab${i === 0 ? ' is-on' : ''}${!s.enabled ? ' is-off' : ''}" aria-selected="${i === 0}" aria-controls="sit-${s.key}" id="sit-tab-${s.key}" data-sit-tab="${i}"><span class="sit-n">${pad2(i)}</span><span>${esc(s.title)}</span>${s.urgent ? '<em>срочно</em>' : ''}</button>`).join('')}
+    ${kicker('Откуда везём')}
+    <div class="route-in">
+      <div class="route-copy">
+        <h2 class="big" id="geo-h" data-split="chars">Из любой страны — в Алматы</h2>
+        <p class="lead" data-split="lines">Китай, Турция, Европа, Россия, Корея, ОАЭ и другие страны. Перевозчика выбираете сами — документы и декларацию берём на себя.</p>
+        <a class="btn btn-wa btn-lg" data-reveal ${wa('Здравствуйте! Нужно растаможить груз. Страна отправления: ', 'route')}>${waIcon()}<span>Рассчитать мою поставку</span></a>
       </div>
-      <div class="sit-panels">
-        ${list
-          .map(
-            (s, i) => `<div class="sit-panel" role="tabpanel" id="sit-${s.key}" aria-labelledby="sit-tab-${s.key}"${i ? ' hidden' : ''}>
-          <h3 class="big sit-t" data-split="chars">${esc(s.title)}</h3>
-          <p class="sit-x">${esc(s.text)}${!s.enabled ? ' <span class="ph">включить, если делаете</span>' : ''}</p>
-          <a class="btn btn-white btn-lg sit${s.urgent ? ' sit-urgent' : ''}" ${wa(s.wa, 'situation', ` data-situation="${esc(s.key)}"`)}>${waIcon()}<span>Написать брокеру</span>${btnArrow}</a>
-        </div>`
-          )
-          .join('')}
-      </div>
+      <div class="globe" data-globe data-src="/assets/vendor/three.module.min.js" data-dots="/assets/data/land-dots.json" data-mod="/assets/js/globe.js" aria-hidden="true"></div>
     </div>
   </div>
 </section>`;
-  };
-
-  // ---------- маршрут: видео и одна фраза ----------
-  const route = () =>
-    videos.route && filled(videos.route.poster)
-      ? `<section class="route" aria-label="Откуда везём">
-  ${bgVideo(videos.route)}
-  <div class="wrap route-in">
-    ${kicker('Откуда везём')}
-    <p class="big" data-split="chars">Китай, Турция, Европа — в Алматы</p>
-    <p class="lead" data-split="lines">Импорт из любой страны. Перевозчика выбираете сами, документы и декларацию берём на себя.</p>
-  </div>
-</section>`
-      : '';
 
   // ---------- услуги и цены ----------
   const priceText = (p, unit) => {
     if (filled(p)) return `<p class="price"><span>от</span> <b>${num(p)}&thinsp;₸</b>${unit ? ` <small>${esc(unit)}</small>` : ''}</p>`;
     missing.add('packages[].priceFrom / services[].priceFrom');
     if (drafts) return `<p class="price"><span>от</span> <b><span class="ph">цена</span>&thinsp;₸</b>${unit ? ` <small>${esc(unit)}</small>` : ''}</p>`;
-    return `<p class="price price-ask"><b>Цена после просмотра документов</b></p>`;
+    return `<p class="price price-ask"><b>Цена — после просмотра документов</b><small>Назовём до начала работы, бесплатно</small></p>`;
   };
 
   const svcList = (list, title, id = '') => `<div class="svc-index"${id ? ` id="${id}"` : ''}>
@@ -253,78 +272,72 @@ export function buildSite(C, { drafts = false, version = '', year = new Date().g
     </div>`;
 
   const prices = () => {
-    confirm.add('Состав пакетов в «Услуги и цены»: проверить с клиентом, что входит в каждый');
-    return `<section class="sec" id="ceny" aria-labelledby="ceny-h">
+    confirm.add('Состав пакетов в «Сколько стоит»: проверить с клиентом, что входит в каждый');
+    return `<section class="sec sec-grey" id="ceny" aria-labelledby="ceny-h">
   <div class="wrap">
-    ${kicker('Услуги и цены')}
-    <div class="sec-head">${h2('Цена — до начала работы', 'ceny-h')}<p class="note" data-reveal="fade">Зависит от количества позиций в инвойсе и сложности товара. Точную сумму брокер назовёт после просмотра документов.</p></div>
+    ${kicker('Цены')}
+    <div class="sec-head">${h2('Сколько стоит', 'ceny-h')}<p class="note" data-reveal="fade">Цена зависит от количества позиций в инвойсе и сложности товара. Называем её до начала работы и фиксируем в договоре.</p></div>
     <div class="pk-grid" data-stagger>
       ${C.packages
         .map(
           (p, i) => `<article class="pk${p.accent ? ' pk-accent' : ''}">
-        <span class="pk-n">${pad2(i)}${p.accent ? ' · чаще всего выбирают' : ''}</span>
+        <div class="pk-top"><span class="pk-n">${pad2(i)}</span>${p.accent ? '<span class="pk-badge">Чаще всего</span>' : ''}</div>
         <h3 class="pk-t">${esc(p.name)}</h3>
         <p class="pk-x">${esc(p.text)}</p>
         ${priceText(p.priceFrom, p.unit)}
         <ul class="ticks">${p.items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
-        <a class="more" ${wa(`Здравствуйте! Интересует «${p.name}». Груз: `, 'packages', ` data-package="${esc(p.name)}"`)}>${arr('r')}<span>Узнать цену для своего груза</span></a>
+        <a class="btn ${p.accent ? 'btn-primary' : 'btn-wa'} btn-block" ${wa(`Здравствуйте! Интересует «${p.name}». Груз: `, 'packages', ` data-package="${esc(p.name)}"`)}>${waIcon()}<span>Узнать цену</span></a>
       </article>`
         )
         .join('')}
     </div>
     <p class="pk-note" data-reveal="fade">${esc(C.packagesNote)}</p>
-    ${svcList(services, 'Все услуги', 'uslugi')}
   </div>
 </section>`;
   };
 
-  // ---------- как работаем ----------
+  // ---------- как работаем: переписка, которая проигрывается сама ----------
   const chatMessages = [
-    { step: 1, who: 'me', t: '10:02', html: 'Здравствуйте! Нужно растаможить груз из Китая, документы во вложении' },
+    { step: 1, who: 'me', t: '10:02', html: 'Здравствуйте! Нужно растаможить груз, документы во вложении' },
     { step: 1, who: 'me', t: '10:02', file: 'invoice.pdf', size: '214 КБ' },
-    { step: 1, who: 'me', t: '10:02', file: 'packing-list.xlsx', size: '38 КБ' },
-    { step: 2, who: 'br', t: '10:09', html: 'Документы проверили, всё на месте. Код ТН ВЭД подобрали, платежи в бюджет — около 1,2 млн ₸. Расчёт во вложении.' },
-    { step: 2, who: 'br', t: '10:09', file: 'raschet-platezhej.pdf', size: '96 КБ' },
-    { step: 3, who: 'br', t: '10:31', html: 'Отправляем договор и счёт. Подпишите удобным способом, приезжать не нужно.' },
-    { step: 3, who: 'br', t: '10:31', file: 'dogovor.pdf', size: '180 КБ' },
-    { step: 4, who: 'br', t: '14:05', html: 'Груз прибыл, декларацию подали. Ждём решения таможни.' },
-    { step: 5, who: 'br', t: '16:40', html: 'Груз выпущен. Можно забирать.' },
+    { step: 2, who: 'br', t: '10:09', html: 'Документы проверили. Код ТН ВЭД подобрали, платежи — около 1,2 млн ₸' },
+    { step: 3, who: 'br', t: '10:31', file: 'dogovor.pdf', size: 'договор и счёт' },
+    { step: 4, who: 'br', t: '14:05', html: 'Груз прибыл, декларацию подали' },
+    { step: 5, who: 'br', t: '16:40', html: 'Груз выпущен. Можно забирать', done: true },
   ];
 
   const process = (compact = false) => {
     const steps = C.process.map((s) => ({ ...s, time: s.time === '{reply}' ? reply || (drafts ? '<span class="ph">15 минут</span>' : 'в рабочее время') : esc(s.time) }));
     confirm.add('Сроки в блоке «Как работаем» (в день обращения, до прибытия груза): брокеры должны их выдерживать');
-    return `<section class="sec sec-grey" id="kak-rabotaem" aria-labelledby="kak-h">
+    return `<section class="sec${compact ? ' sec-grey' : ''}" id="kak-rabotaem" aria-labelledby="kak-h">
   <div class="wrap">
     ${kicker('Как работаем')}
-    <div class="sec-head">${h2('От инвойса до выпуска', 'kak-h')}<p class="note" data-reveal="fade">Всё общение в WhatsApp: документы, расчёт, договор и статус груза. Приезжать в офис не нужно.</p></div>
     <div class="proc" data-proc>
-      <ol class="proc-steps" role="tablist" aria-label="Шаги" data-stagger>
-        ${steps
-          .map(
-            (s, i) => `<li><button type="button" role="tab" class="proc-step${i === 0 ? ' is-on' : ''}" aria-selected="${i === 0}" data-step="${i + 1}">
-          <span class="proc-n">${pad2(i)}</span>
-          <span class="proc-b"><b>${esc(s.title)}</b><span class="proc-time">${s.time}</span><span class="proc-x">${esc(s.text)}</span></span>
-        </button></li>`
-          )
-          .join('')}
-      </ol>
-      <div class="chat" aria-label="Пример переписки с брокером" data-reveal>
-        <div class="chat-head">
-          <span class="chat-av">${logoMark()}</span>
-          <span class="chat-who"><b>${esc(site.name)}</b><span>брокер</span></span>
-          <span class="chat-ex">Пример переписки</span>
-        </div>
-        <div class="chat-body" data-chat data-step="1">
-          ${chatMessages
+      <div class="proc-l">
+        <h2 class="big" id="kak-h" data-split="chars">Всё онлайн, в WhatsApp</h2>
+        <ol class="proc-steps" role="tablist" aria-label="Шаги" data-stagger>
+          ${steps
             .map(
-              (m) => `<div class="msg msg-${m.who}" data-s="${m.step}">${m.file ? `<span class="msg-file">${icon('doc')}<span><b>${m.file}</b><small>${m.size}</small></span></span>` : `<span>${m.html}</span>`}<time>${m.t}</time></div>`
+              (s, i) => `<li><button type="button" role="tab" class="proc-step${i === 0 ? ' is-on' : ''}" aria-selected="${i === 0}" data-step="${i + 1}"><span class="proc-n">${pad2(i)}</span><b>${esc(s.title)}</b><span class="proc-time">${s.time}</span><i class="proc-bar" aria-hidden="true"></i></button></li>`
             )
             .join('')}
+        </ol>
+        <a class="btn btn-primary btn-lg" data-reveal ${wa('Здравствуйте! Отправляю документы на расчёт.', 'process')}>${waIcon()}<span>Отправить документы</span>${btnArrow}</a>
+      </div>
+      <div class="phone" aria-label="Пример переписки с брокером" data-reveal>
+        <div class="chat">
+          <div class="chat-head"><span class="chat-av">${logoMark()}</span><span class="chat-who"><b>${esc(site.name)}</b><span data-chat-typing>на связи</span></span></div>
+          <div class="chat-body" data-chat data-step="1">
+            ${chatMessages
+              .map(
+                (m) => `<div class="msg msg-${m.who}${m.done ? ' msg-done' : ''}" data-s="${m.step}">${m.file ? `<span class="msg-file">${icon('doc')}<span><b>${m.file}</b><small>${m.size}</small></span></span>` : `<span>${m.done ? `${icon('check')} ` : ''}${m.html}</span>`}<time>${m.t}</time></div>`
+              )
+              .join('')}
+          </div>
+          <div class="chat-foot"><span>Сообщение</span>${icon('attach')}</div>
         </div>
       </div>
     </div>
-    ${compact ? '' : `<div class="sec-cta" data-reveal><a class="btn btn-wa btn-lg" ${wa('Здравствуйте! Отправляю документы на расчёт.', 'process')}>${waIcon()}<span>Отправить документы брокеру</span></a></div>`}
   </div>
 </section>`;
   };
@@ -358,7 +371,7 @@ export function buildSite(C, { drafts = false, version = '', year = new Date().g
   const leader = co.leader || {};
   const leaderOk = filled(leader.quote) && filled(leader.photo) && filled(leader.name);
   const companyHas = () =>
-    drafts || filled(co.about) || companyStats.some((s) => filled(s.v)) || filled(co.team) || filled(co.timeline) || filled(co.photos) || filled(photos.officeOutside) || filled(photos.officeInside) || leaderOk;
+    drafts || companyStats.some((s) => filled(s.v)) || filled(co.team) || filled(co.timeline) || filled(co.photos) || filled(photos.officeOutside) || filled(photos.officeInside) || leaderOk;
 
   const quote = () => {
     if (!leaderOk) {
@@ -390,7 +403,7 @@ export function buildSite(C, { drafts = false, version = '', year = new Date().g
     ${kicker('О компании')}
     <div class="sec-head">${h2('Кто оформляет ваш груз', 'o-h')}${filled(co.about) ? lead(esc(co.about)) : drafts ? '<p class="lead"><span class="ph">Два-три предложения о компании: с какого года, на чём специализируетесь, чем гордитесь.</span></p>' : ''}</div>
     ${hasRegistry || stats.length ? `<div class="co-facts" data-stagger>
-      ${hasRegistry ? `<div class="co-reg"><span>Реестр таможенных представителей КГД</span><b>№ ${ph(co.registryNumber, 'номер')}</b>${filled(co.registryCheckUrl) ? `<a href="${esc(co.registryCheckUrl)}" target="_blank" rel="noopener" data-track="registry_check">Проверить на сайте КГД ${arr('ur')}</a>` : ''}</div>` : ''}
+      ${hasRegistry ? `<div class="co-reg"><span>В реестре таможенных представителей, приказ КГД МФ РК</span><b>№ ${ph(co.registryNumber, 'номер')}${filled(co.registryDate) ? ` от ${esc(co.registryDate)}` : ''}</b>${filled(co.registryCheckUrl) ? `<a href="${esc(co.registryCheckUrl)}" target="_blank" rel="noopener" data-track="registry_check">Проверить на сайте КГД ${arr('ur')}</a>` : ''}</div>` : ''}
       ${stats.map((s) => `<div class="num num-s"><b>${filled(s.v) ? num(s.v) : '<span class="ph">N</span>'}</b><span>${esc(s.l)}</span></div>`).join('')}
     </div>` : ''}
     ${office.length ? `<div class="co-photos" data-stagger>${office.map(([src, what]) => slot(src, { r: '4/3', what, size: '1600×1200', alt: `Офис ${site.name}`, parallax: '0.05' })).join('')}</div>` : ''}
@@ -607,7 +620,9 @@ export function buildSite(C, { drafts = false, version = '', year = new Date().g
       <nav class="ftr-col" aria-label="Компания"><p>Компания</p>${navLinks().map(([h, t]) => `<a href="${h}">${t}</a>`).join('')}<a href="/privacy/">Политика конфиденциальности</a></nav>
       <div class="ftr-col"><p>Связаться</p>
         ${filled(ct.phone) ? `<a href="${telLink(ct.phone)}" data-loc="footer">${esc(ct.phone)}</a>` : drafts ? '<span class="ph">+7 телефон</span>' : ''}
+        ${filled(ct.phone2) ? `<a href="${telLink(ct.phone2)}" data-loc="footer">${esc(ct.phone2)}</a>` : ''}
         <a ${wa('Здравствуйте!', 'footer')}>WhatsApp</a>
+        ${filled(ct.instagram) ? `<a href="${esc(ct.instagram)}" target="_blank" rel="noopener" data-track="instagram">Instagram</a>` : ''}
         ${filled(ct.telegram) ? `<a href="https://t.me/${esc(ct.telegram.replace(/^@/, ''))}" target="_blank" rel="noopener" data-loc="footer">Telegram</a>` : ''}
         ${filled(ct.email) ? `<a href="mailto:${esc(ct.email)}">${esc(ct.email)}</a>` : ''}
         ${has(ct.address) ? `<span>${ph(ct.address, 'адрес офиса')}</span>` : ''}
@@ -616,7 +631,7 @@ export function buildSite(C, { drafts = false, version = '', year = new Date().g
     </div>
     <a class="ftr-logo" href="/" aria-label="${esc(site.name)} — на главную">${brandLogo()}</a>
     <div class="ftr-legal">
-      <span>${filled(co.legalName) ? esc(co.legalName) : drafts ? '<span class="ph">ТОО «Название»</span>' : esc(site.name)}${has(co.bin) ? ` · БИН ${ph(co.bin, '000000000000')}` : ''}${hasRegistry ? ` · Реестр таможенных представителей № ${ph(co.registryNumber, 'номер')}` : ''}</span>
+      <span>${filled(co.legalName) ? esc(co.legalName) : drafts ? '<span class="ph">ТОО «Название»</span>' : esc(site.name)}${has(co.bin) ? ` · БИН ${ph(co.bin, '000000000000')}` : ''}${hasRegistry ? ` · Таможенный представитель, приказ КГД МФ РК № ${ph(co.registryNumber, 'номер')}${filled(co.registryDate) ? ` от ${esc(co.registryDate)}` : ''}` : ''}</span>
       <span>© ${year} ${esc(site.name)}</span>
     </div>
   </div>
@@ -625,12 +640,13 @@ export function buildSite(C, { drafts = false, version = '', year = new Date().g
   <a class="mbar-wa" ${wa('Здравствуйте!', 'mobile_bar')}>${waIcon()}<span>WhatsApp</span></a>
   ${filled(ct.phone) ? `<a href="${telLink(ct.phone)}" data-loc="mobile_bar">${icon('phone')}<span>Позвонить</span></a>` : `<a href="/#kontakty">${icon('phone')}<span>Перезвоните</span></a>`}
   <a href="/#raschet" data-track="mobile_calc">${icon('calc')}<span>Расчёт</span></a>
-</nav>`;
+</nav>
+<a class="fab" data-fab ${wa('Здравствуйте! Нужен таможенный брокер.', 'fab')}>${statusPill('status-fab')}<span class="fab-t">${waIcon()}<span>Написать брокеру</span></span></a>`;
   };
 
   const cfg = (extra = {}) => ({
     wa: waNumber,
-    hours: hours ? { days: hours.days, from: hours.from, to: hours.to } : null,
+    hours: hours ? { days: hours.days, from: hours.from, to: hours.to, more: hours.more || [] } : null,
     reply,
     lead: site.leadEndpoint,
     rates: site.ratesEndpoint,
@@ -659,7 +675,7 @@ export function buildSite(C, { drafts = false, version = '', year = new Date().g
     if (filled(ct.email)) o.email = ct.email;
     if (hoursOk) {
       const dn = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-      o.openingHoursSpecification = [{ '@type': 'OpeningHoursSpecification', dayOfWeek: ct.hours.days.map((d) => dn[d]), opens: ct.hours.from, closes: ct.hours.to }];
+      o.openingHoursSpecification = [ct.hours, ...(ct.hours.more || [])].map((h) => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: h.days.map((d) => dn[d]), opens: h.from, closes: h.to }));
     }
     const same = [co.url2gis, ct.map2gis].filter(filled);
     if (same.length) o.sameAs = [...new Set(same)];
@@ -756,7 +772,7 @@ ${analyticsCfg.consentRequired ? `<div class="ck" id="cookies" role="dialog" ari
       ld: [ldOrg(), { '@context': 'https://schema.org', '@type': 'WebSite', name: site.name, url: `${base}/` }, ldFaq(homeFaq)],
       cls: 'p-home',
       ns: 'home',
-      body: join(heroHome(), numbers(), situations(), route(), prices(), process(), risks(), company(), reviews(), office(), faqBlock(homeFaq), contact()),
+      body: join(heroHome(), clients(), services_(), process(), numbers(), prices(), risks(), route(), company(), reviews(), office(), faqBlock(homeFaq), contact()),
     }),
   });
 
@@ -826,7 +842,7 @@ ${analyticsCfg.consentRequired ? `<div class="ck" id="cookies" role="dialog" ari
       </div>
     </div>
   </div></section>`;
-    const others = `<section class="sec sec-grey" aria-label="Другие услуги"><div class="wrap">${svcList(services.filter((o) => o.slug !== s.slug), 'Другие услуги')}</div></section>`;
+    const others = `<section class="sec" aria-label="Другие услуги"><div class="wrap">${svcList(services.filter((o) => o.slug !== s.slug && (o.enabled || drafts)), 'Другие услуги')}</div></section>`;
     pages.push({
       path: svcUrl(s),
       html: page({

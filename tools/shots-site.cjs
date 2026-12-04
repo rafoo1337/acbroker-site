@@ -16,7 +16,7 @@ const [url, out, w = '1440', h = '900', dsf = '2', pal = 'a', mode = 'full'] = p
   fs.mkdirSync(path.dirname(out), { recursive: true });
   if (mode === 'first') { await p.screenshot({ path: `${out}.png` }); console.log(`${out}.png`); await b.close(); return; }
   // нижняя панель телефона — в конец страницы, чтобы не висела поверх длинного скриншота
-  await p.addStyleTag({ content: '.mbar{position:static!important}' });
+  await p.addStyleTag({ content: '.mbar{position:static!important}.fab{display:none!important}' });
   const H = await p.evaluate(() => document.documentElement.scrollHeight);
   const maxCss = Math.floor(8000 / +dsf);
   let i = 0;

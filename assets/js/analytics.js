@@ -252,7 +252,7 @@
   });
 
   // Какие блоки досмотрели. abPage() вызывается при загрузке и после каждого перехода Barba (assets/js/motion.js)
-  var SECTIONS = ['situacii', 'ceny', 'kak-rabotaem', 'riski', 'o-kompanii', 'otzyvy', 'gde-my', 'voprosy', 'kontakty'];
+  var SECTIONS = ['uslugi', 'situacii', 'ceny', 'cifry', 'geografiya', 'kak-rabotaem', 'riski', 'o-kompanii', 'otzyvy', 'gde-my', 'voprosy', 'kontakty'];
   var io = null;
   var seen = {};
   if ('IntersectionObserver' in window) {
